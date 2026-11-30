@@ -1,0 +1,35 @@
+/* 由 scripts/build-math-fonts.py 生成，勿手改。
+   公式改用 Latin Modern Math 的字形：KaTeX 自带字体比 TeX 的 CM 明显更粗。
+   同名覆盖 KaTeX_Main（正体）与 KaTeX_Math（数学斜体）；须在 katex.min.css 之后引入（后声明者优先）。
+   unicode-range 只含度量与 KaTeX 吻合的字符，其余字符仍用 KaTeX 原字体。
+   字体地址相对本文件，由构建工具改写（带 base 前缀与哈希），部署在子路径下也能加载。 */
+@font-face {
+  font-family: 'KaTeX_Main'; src: url(../assets/fonts/latin-modern/lmmath-main.woff2) format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0021, U+0023-0026, U+0028-005D, U+0060-007D, U+00A1-00A2, U+00A4-00AB, U+00AE-00AF, U+00B4-00B8, U+00BA-00BB, U+00BF-00FF, U+0131, U+0237, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F1, U+03F5, U+2010, U+2012-201A, U+201E, U+2020-2022, U+2033-2037, U+2102-2103, U+2107, U+2109, U+210B-210E, U+2110, U+2112-2113, U+2115-211B, U+211D-211E, U+2120, U+2122, U+2124, U+2126-2128, U+212A-212E, U+2130-2131, U+2133, U+2135-2138, U+213C-2140, U+2145-2149, U+2190-219B, U+219E-21A5, U+21A7, U+21AB-21AE, U+21B0-21B7, U+21BA-21CB, U+21CD-21D4, U+21D6-21DD, U+21E6-21E9, U+21F3, U+21F5-21F6, U+2201, U+2203-2212, U+2214, U+2217, U+2219, U+221D-221F, U+2221-222A, U+222C-2242, U+2244-224F, U+2251-22A7, U+22A9-22AF, U+22B2-22C7, U+22C9-22D3, U+22D5-22ED, U+22F0, U+2300, U+2305-2306, U+2308-230B, U+2310, U+2319, U+231C-2323, U+2329-232A, U+239B-23AD, U+23B2-23B5, U+23B7, U+23D0, U+23DC-23E1, U+25A0-25A1, U+25AA-25AD, U+25B2, U+25B6-25B7, U+25BC, U+25C0-25C1, U+25CA-25CB, U+25CF, U+25E6, U+25EF, U+27E8-27E9;
+}
+@font-face {
+  font-family: 'KaTeX_Math'; src: url(../assets/fonts/latin-modern/lmmath-italic.woff2) format('woff2');
+  font-weight: 400; font-style: italic; font-display: swap;
+  unicode-range: U+0041-005A, U+0061-007A, U+0131, U+0237, U+0391-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F1, U+03F5;
+}
+@font-face {
+  font-family: 'KaTeX_Size1'; src: url(../assets/fonts/latin-modern/lmmath-size1.woff2) format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0028-0029, U+005B, U+005D, U+007B, U+007D, U+0302, U+220F-2211, U+221A, U+22C0-22C3, U+2308-230B, U+27E8-27E9, U+2A00-2A02, U+2A04, U+2A06;
+}
+@font-face {
+  font-family: 'KaTeX_Size2'; src: url(../assets/fonts/latin-modern/lmmath-size2.woff2) format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0028-0029, U+005B, U+005D, U+007B, U+007D, U+0302, U+220F-2211, U+221A, U+22C0-22C3, U+2308-230B, U+27E8-27E9, U+2A04, U+2A06;
+}
+@font-face {
+  font-family: 'KaTeX_Size3'; src: url(../assets/fonts/latin-modern/lmmath-size3.woff2) format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+0028-0029, U+005B, U+005D, U+007B, U+007D, U+0302, U+221A, U+2308-230B, U+27E8-27E9;
+}
+@font-face {
+  font-family: 'KaTeX_Size4'; src: url(../assets/fonts/latin-modern/lmmath-size4.woff2) format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+  unicode-range: U+221A;
+}

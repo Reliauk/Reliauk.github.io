@@ -1,0 +1,55 @@
+# push 到 main 后构建并部署到 GitHub Pages（HANDOFF §5.5）。
+# 仓库设置：Settings → Pages → Build and deployment → Source 选 "GitHub Actions"。
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只跑一个部署；新的 push 不取消正在进行的部署
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # Astro 7 要求 Node >= 22.22
+          cache: npm
+
+      # 取得 Pages 的实际地址：用户页仓库 base_path 为空，项目仓库为 /<repo>，自定义域名则为该域名
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # astro build + scripts/subset-fonts.mjs（Fandol 按页裁剪；有缺字或原始 OTF 混入时构建失败）
+      - run: npm run build
+        env:
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          SITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

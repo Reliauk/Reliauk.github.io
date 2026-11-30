@@ -1,0 +1,173 @@
+/* 文章页：模仿 ctexart[11pt]（fontset=fandol）编译出的 PDF。数值见 HANDOFF §3.4。 */
+
+@font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-bolditalic.woff2) format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'LM Mono'; src: url(../assets/fonts/latin-modern/lmmono10-regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'LM Mono'; src: url(../assets/fonts/latin-modern/lmmonolt10-bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  /* 以作者提供的 ctexart[11pt] 编译稿（aphorism_sol.pdf）为参考：正文 11pt = --F，
+     其余尺寸都写成 --F 的倍数（LaTeX 11pt 标准字号 ÷ 11）。手机上只需改 --F。 */
+  --F: 18px;
+  --tw: calc(var(--F) * 41.37);   /* 版心 451.3bp（左右边距 1in）÷ 10.91bp */
+  --f-body: 'LM Roman', 'Fandol Song', serif;
+  --f-kai: 'LM Roman', 'Fandol Kai', serif;
+  --f-mono: 'LM Mono', 'Fandol Song', monospace;
+  /* 行内代码与代码清单用 JetBrains Mono Light（作者选定）；网址仍用 --f-mono */
+  --f-code: 'JetBrains Mono', 'Fandol Song', monospace;
+  --hair: 0.7px;          /* 0.4pt */
+  --thick: 1.4px;         /* 0.8pt */
+}
+
+.paper {
+  position: relative;
+  min-height: calc(100vh / var(--zoom));
+  padding: 40px 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--f-body);
+  font-size: var(--F);
+  line-height: 1.614;     /* 实测行距 17.61bp ÷ 10.91bp（11pt 的 13.6pt × ctex 1.3） */
+  font-synthesis: none;
+  color: var(--ink);
+}
+
+/* ---------- \maketitle（参考稿：只有标题与作者，不显示日期）；基线间距 标题→作者 3.05F、作者→正文 4.2F ---------- */
+.art-head { width: var(--tw); max-width: 100%; margin-top: 96px; text-align: center; line-height: 1; }
+.art-head h1 { margin: 0; font-size: calc(var(--F) * 1.571); line-height: 1; font-weight: 400; }   /* \LARGE 17.28pt */
+.art-head__author { margin-top: calc(var(--F) * 1.98); font-size: calc(var(--F) * 1.091); } /* \large 12pt */
+/* 日期（可选）：作者下 \vskip 1em 后一行 \large；基线间距 作者→日期 2.7F、日期→正文 3.2F */
+.art-head__date { margin-top: var(--date-gap, calc(var(--F) * 1.6)); font-size: calc(var(--F) * 1.091); }
+.art-head:has(.art-head__date) + .ctex { margin-top: var(--date-body-gap, calc(var(--F) * 1.83)); }
+
+/* ---------- 正文 ---------- */
+.ctex { width: var(--tw); max-width: 100%; text-align: justify; margin-top: calc(var(--F) * 3); }
+.ctex p { margin: 0; text-indent: 2em; }
+.ctex p.noindent { text-indent: 0; }
+.ctex em, .ctex i { font-style: italic; font-family: var(--f-kai); }
+.ctex strong, .ctex b { font-weight: 700; }
+.ctex a { color: inherit; }
+.ctex a:hover { color: var(--accent); }
+.ctex .katex { font-size: 1em; text-indent: 0; }   /* 参考稿：CM 数学字体与正文同号 */
+/* 行内公式不撑开行距（TeX 只在上下两行真的相碰时才加 \lineskip）：KaTeX 每段 .katex-base（0.19 起的类名）是按公式高度定高的
+   inline-block，会把行盒撑高；给它负的上下外边距，字形照常显示，但不参与行高计算。 */
+.ctex :not(.katex-display) > .katex .katex-base { margin-block: -0.32em; }
+/* 上下标字号按 TeX 11pt 的实际比例：\scriptsize 8pt、\scriptscriptsize 6pt（÷ 10.95pt）。
+   KaTeX 默认用 0.7 / 0.5，比参考稿小 4%～10%，分数和下标显得过细（TeX 小字还另有 CMR8/CMR6 光学尺寸，无法复刻）。 */
+.ctex .katex .katex-sizing.reset-size6.size3 { font-size: .7306em; }
+.ctex .katex .katex-sizing.reset-size6.size1 { font-size: .5479em; }
+.ctex .katex .katex-sizing.reset-size3.size1 { font-size: .75em; }
+.nobr { white-space: nowrap; }
+/* 并入公式的中文标点：恢复正文字体（楷体语境用楷体） */
+.ctex { --f-cjk: var(--f-body); }
+.ctex em, .ctex i, .thm--plain p { --f-cjk: var(--f-kai); }
+.katex-punct { font-family: var(--f-cjk); font-size: 1em; }
+.ctex .katex .cjk_fallback { font-family: var(--f-body); } /* 公式 \text{} 中的中文用 Fandol */
+/* 行内代码与代码清单统一用 JetBrains Mono Light（作者选定）；按 .86 缩放使字宽与原 LM Mono 相同。网址仍用 LM Mono（参考文献的 TeX 风格）。 */
+.ctex code { font-family: var(--f-code); font-weight: 300; font-size: .86em; font-variant-ligatures: none; }
+.ctex a.url { font-family: var(--f-mono); }
+.ctex sup { font-size: calc(var(--F) * .727); line-height: 0; }   /* 脚注标记 8pt */
+.ctex .fnref { text-decoration: none; }
+
+/* 摘要：\small 10pt */
+.abstract { width: calc(100% - 2 * 2.5em); margin: 0 auto; font-size: calc(var(--F) * .909); line-height: 1.56; }
+.abstract p.abstract__title { text-indent: 0; text-align: center; font-weight: 700; margin-bottom: calc(var(--F) * .3); }
+
+/* \section \Large 14.4pt / \subsection \large 12pt：编号 + 1em 空。
+   段前段后按 LaTeX 11pt（3.5ex/2.3ex、3.25ex/1.5ex）换算成基线间距 3.55F/2.6F、3.1F/2.25F 后实测校准 */
+.ctex h2 { margin: calc(var(--F) * 1.77) 0 calc(var(--F) * 1.065); font-size: calc(var(--F) * 1.309); line-height: 1.3; font-weight: 700; text-align: left; }
+.ctex h3 { margin: calc(var(--F) * 1.6) 0 calc(var(--F) * .72); font-size: calc(var(--F) * 1.091); line-height: 1.3; font-weight: 700; text-align: left; }
+.ctex h4 { margin: calc(var(--F) * 1) 0 calc(var(--F) * .3); font-size: var(--F); line-height: 1.3; font-weight: 700; text-align: left; }
+.secnum { margin-right: 1em; }
+
+/* 列表：参考稿 itemize——圆点在左边距内 1.22F 处，文字从 2.5F 开始；列表前后各多 2bp、项间多 1bp */
+.ctex ul, .ctex ol { margin: calc(var(--F) * .183) 0; padding-left: calc(var(--F) * 2.5); }
+.ctex li + li { margin-top: calc(var(--F) * .092); }
+.ctex ul:not(.bib) { list-style: none; }
+.ctex ul:not(.bib) > li { position: relative; }
+.ctex ul:not(.bib) > li::before { content: '\2219'; font-family: 'KaTeX_Main', serif; position: absolute; left: calc(var(--F) * -1.28); } /* $\bullet$（CM 字形，KaTeX_Main U+2219） */
+.ctex ol:not(.bib) > li::marker { font-family: var(--f-body); }
+.ctex li > p { text-indent: 0; }
+
+/* 行间公式：\abovedisplayskip ≈ 1F（11pt），右侧编号 */
+.eq { display: flex; align-items: center; margin: calc(var(--F) * .95) 0; text-indent: 0; }
+.eq__body { flex: 1; min-width: 0; }
+.eq .katex-display { margin: 0; }
+.eq__no { flex-shrink: 0; padding-left: 1em; }
+
+/* 定理（amsthm plain / definition / remark）与证明 */
+.thm { margin: calc(var(--F) * .55) 0; }
+.thm--plain p { font-style: italic; font-family: var(--f-kai); }
+.thm .thm__head { font-family: var(--f-body); font-weight: 700; font-style: normal; }
+.thm--remark .thm__head, .thm--proof .thm__head { font-family: var(--f-kai); font-weight: 400; font-style: italic; }
+.qed { float: right; padding-left: 1em; }
+
+/* algorithm2e [ruled, linesnumbered] */
+.algo { margin: calc(var(--F) * 1.1) 0; border-top: var(--thick) solid var(--ink); border-bottom: var(--thick) solid var(--ink); text-align: left; }
+.algo__cap { padding: calc(var(--F) * .19) 0; border-bottom: var(--hair) solid var(--ink); }
+.algo__body { padding: calc(var(--F) * .28) 0 calc(var(--F) * .28) calc(var(--F) * 1.67); display: flex; flex-direction: column; }
+.algo__line { display: flex; }
+.algo__ln { width: calc(var(--F) * 1.22); margin-left: calc(var(--F) * -1.67); margin-right: calc(var(--F) * .45); text-align: right; font-size: calc(var(--F) * .545); flex-shrink: 0; }
+.algo__code { flex: 1; min-width: 0; }
+.algo__ind { display: block; margin-left: 4px; padding-left: calc(1.5em - 4px); border-left: 0.6px solid var(--ink); }
+
+/* listings：frame=lines, numbers=left（行号伸进左边距）；\small 10pt，行号 \tiny 6pt */
+.lst { margin: calc(var(--F) * .95) 0; }
+.lst__cap { text-align: center; margin-bottom: calc(var(--F) * .57); }
+.lst__body { border-top: var(--hair) solid var(--ink); border-bottom: var(--hair) solid var(--ink); padding: calc(var(--F) * .28) 0; text-align: left; }
+.lst__inner { margin-left: calc(var(--F) * -1.89); padding-left: calc(var(--F) * 1.89); overflow-x: auto; overflow-y: hidden; font-family: var(--f-code); font-weight: 300; font-size: calc(var(--F) * .78); line-height: 1.42; font-variant-ligatures: none; }
+.lst__line { display: flex; }
+.lst__ln { width: calc(var(--F) * 1.44); margin-left: calc(var(--F) * -1.89); margin-right: calc(var(--F) * .45); text-align: right; font-size: calc(var(--F) * .545); flex-shrink: 0; font-family: var(--f-body); line-height: inherit; }
+.lst .lst__code { white-space: pre; font-family: inherit; font-size: inherit; }  /* 须压过 .ctex code 的 .86em */
+/* JetBrains Mono 的 x 高度（.55em）比 LM Mono（.43em）大得多：字号取 \small 的 .86 倍，字宽恰好与 LM Mono 相同（.6 × .86 ≈ .525），
+   行宽、每行字符数不变；行高 1.42，使实际行距（约 20px，LM Mono 的行盒比名义行高略高）与原来一致。 */
+/* 语法高亮：照搬 yhx-12243/OI-transit 的 sh_typical.min.css（SHJS typical 主题，老版 UOJ 同款），只把选择器限定在 .lst 内。
+   主题中的粗体（700）用 JetBrains Mono 600 字重显示；底色不用其白底，沿用纸色。 */
+.lst .lst__code { color: #000; tab-size: 4; }
+.lst b { font-weight: 600; }
+.lst .sh_keyword { color: #00f; font-weight: 600; }
+.lst .sh_type { color: #00f; }
+/* 纯红 #ff0000，与原主题一致（2026-11-30 试过压暗为 #d9261c，作者选回原值） */
+.lst :is(.sh_string, .sh_regexp, .sh_symbol, .sh_cbracket, .sh_url) { color: red; }
+.lst .sh_specialchar { color: #c42da8; }
+.lst .sh_comment { color: #666; font-style: italic; }
+.lst .sh_number { color: #a900a9; }
+.lst .sh_preproc { color: #00b800; }
+.lst .sh_function { color: #000; font-weight: 600; }
+
+/* 参考文献：[n] 悬挂缩进 */
+.ctex ol.bib { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--F) * .19); counter-reset: bib; }
+.ctex ol.bib > li { position: relative; padding-left: 2.2em; counter-increment: bib; margin-top: 0; }
+.ctex ol.bib > li::before { content: '[' counter(bib) ']'; position: absolute; left: 0; }
+
+/* 脚注：\footnotesize 9pt，0.4\columnwidth 宽 0.4pt 横线 */
+.footnotes { margin-top: calc(var(--F) * 2.2); font-size: calc(var(--F) * .818); line-height: 1.59; }
+.footnotes__rule { width: 40%; border-top: var(--hair) solid var(--ink); margin-bottom: calc(var(--F) * .28); }
+.footnotes p.fn { text-indent: 1.5em; }
+.footnotes .fn__mark { font-size: 0.83em; }
+
+/* ---------- 移动端（HANDOFF §3.5）：<820px ---------- */
+@media (max-width: 819px) {
+  :root { --F: 17px; --tw: calc(100vw - 40px); }
+  .paper { padding-top: 24px; }
+  .art-head { margin-top: 72px; }
+  .abstract { width: 100%; }
+  .ctex ul, .ctex ol { padding-left: calc(var(--F) * 2); }
+  .ctex ul:not(.bib) > li::before { left: calc(var(--F) * -1.1); }
+
+  /* 行间公式、代码块内部横向滚动，页面本身不溢出 */
+  .eq { gap: 8px; }
+  .eq__body { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .eq__no { padding-left: 0; }
+
+  /* 代码行号收进框内 */
+  .lst__inner { margin-left: 0; padding-left: calc(var(--F) * 1.75); }
+  .lst__ln { width: calc(var(--F) * 1.3); margin-left: calc(var(--F) * -1.75); }
+
+  /* 参考文献：窄栏里西文长词无法断字，改为左对齐；网址可在任意处断开 */
+  .ctex ol.bib > li { text-align: left; }
+  .ctex a.url { overflow-wrap: anywhere; }
+}

@@ -1,0 +1,33 @@
+# 分类定义（最多两级）。显示顺序即本文件中的顺序。
+# TODO(§7.2)：以下是占位体系，作者尚未确认。
+# code 是分类标识（大写字母开头，可含数字与连字符，全站唯一）：页面上显示为 DS、DS.SEGT，二级分类页网址为 /ds/segt/（一级分类没有自己的页面）。一级标识不能用 POSTS、FONTS、COVER。
+# 每篇文章的 frontmatter `category` 必须是某个二级分类的 code（不能直接放在一级分类下）。
+- code: DS
+  name: 数据结构
+  en: Data Structures
+  desc: 维护信息的方式。占位简介。
+  children:
+    - code: SEGT
+      name: 线段树
+      en: Segment Trees
+      desc: 区间信息的分治维护。占位简介。
+    - code: BBST
+      name: 平衡树
+      en: Balanced Trees
+      desc: 有序集合与序列操作。占位简介。
+    - code: STACK
+      name: 单调栈
+      en: Monotonic Stacks
+      desc: 用单调性削去无用的候选。占位简介。
+- code: GRAPH
+  name: 图论
+  en: Graph Theory
+  desc: 点、边与它们之间的关系。占位简介。
+- code: DP
+  name: 动态规划
+  en: Dynamic Programming
+  desc: 状态、转移与最优子结构。占位简介。
+- code: CONTEST
+  name: 比赛题解
+  en: Contest Notes
+  desc: 比赛中的题目与复盘。占位简介。

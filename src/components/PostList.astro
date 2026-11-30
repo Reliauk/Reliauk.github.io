@@ -1,0 +1,29 @@
+---
+// 分类页的文章列表：只显示标题（不显示编号与日期），顺序由调用方给出。
+import { postNo, type Post } from '../lib/categories';
+import { postUrl } from '../lib/url';
+
+interface Props {
+  posts: Post[];
+}
+const { posts } = Astro.props;
+---
+{posts.length > 0 ? (
+  <ul class="plist">
+    {posts.map((p) => (
+      <li><a href={postUrl(postNo(p))}>{p.data.title}</a></li>
+    ))}
+  </ul>
+) : (
+  <p class="plist-empty">暂无文章</p>
+)}
+
+<style>
+  .plist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .plist li { border-bottom: 1px solid var(--rule); }
+  .plist a { display: block; padding: 11px 0; font-size: 16px; }
+  .plist-empty { margin: 0; padding-top: 11px; border-top: 1px solid var(--ink); font-size: 14px; color: var(--muted); }
+  @media (max-width: 767px) {
+    .plist a { font-size: 15px; }
+  }
+</style>

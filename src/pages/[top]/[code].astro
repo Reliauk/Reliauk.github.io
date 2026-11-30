@@ -1,0 +1,106 @@
+---
+// 分类页 /<一级>/<二级>/（HANDOFF §3.2，2026-11-30 改版；如 /ds/segt/）：只有二级分类有页面。
+// 一级分类没有自己的页面（首页点一级分类即进入其下第一个二级分类）；页内可在同级二级分类间切换。
+// 无左侧总览、面包屑、底部链接；分类用自定义标识（DS.SEGT），网址为小写的两级标识 /ds/segt/。
+// 文章按 frontmatter `order` 自定义排序；列表只显示标题。
+import ShellLayout from '../../layouts/ShellLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getSiteData, flatCats } from '../../lib/categories';
+import { url, catUrl } from '../../lib/url';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  const data = await getSiteData();
+  return flatCats(data)
+    .filter((cat) => cat.parent)
+    .map((cat) => ({ params: { top: cat.parent!.code.toLowerCase(), code: cat.code.toLowerCase() }, props: { code: cat.code } }));
+}
+
+const data = await getSiteData();
+const cat = data.byCode.get(Astro.props.code)!;
+const top = cat.parent!;
+---
+<ShellLayout title={`${cat.code} ${cat.name}`} description={cat.desc}>
+  <div class="cat grid12">
+    <header class="cat__header">
+      <h1 class="cat__title">
+        <span class="cat__no">{top.code}<span class="dot">.</span>{cat.code}</span>
+        <span class="cat__text">
+          <span class="cat__name">{cat.name}</span>
+          {cat.desc && <span class="cat__desc">{cat.desc}</span>}
+        </span>
+      </h1>
+      <a class="brand cat__home vt-brand" href={url()}>{site.name}<span class="dot-i">.</span></a>
+    </header>
+
+    <main class="cat__main">
+      {top.children.length > 1 && (
+        <nav class="sibs" aria-label={`${top.name}下的分类`}>
+          {top.children.map((c) =>
+            c.code === cat.code
+              ? <span class="sibs__cur" aria-current="page">{c.name}</span>
+              : <a href={catUrl(c)}>{c.name}</a>
+          )}
+        </nav>
+      )}
+
+      <PostList posts={cat.posts} />
+    </main>
+  </div>
+</ShellLayout>
+
+<style>
+  .cat {
+    min-height: calc(100vh / var(--zoom));
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    row-gap: 56px;
+  }
+  /* 页头：标题在左上角，回首页的 Urd. 在右上角；正文与标题左对齐 */
+  .cat__header { --big: 112px; grid-column: span 12; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  /* Urd. 与名称同为 32px，基线对齐"线段树"的基线：名称基线在页头顶下 (big × 2.32% − 3px) + 30px 处
+     （28.88px = 名称字体 LM Roman + Fandol 宋体 32px、行高 1 的盒内基线位置，2026-11-30 换字体后实测），Urd.（Instrument Serif 32px，行高 1）盒内基线约在 26.85px。 */
+  .cat__home { flex-shrink: 0; font-size: 32px; line-height: 1; margin-top: calc(var(--big) * .0232 - 3px + 28.88px - 26.85px); }
+  /* 切换条紧贴在列表顶线之上，作为列表的表头（2026-11-30）；页面因此只有"标题"与"带表头的列表"两块 */
+  .cat__main { grid-column: 1 / span 8; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* 标题：大字标识 + 右侧两行（名称 / 简介），两行合起来的高度与大字一致：
+     名称的字顶对齐大字的大写字顶，简介的基线对齐大字的基线。 */
+  .cat__title {
+    margin: 0; font-weight: 400;
+    display: flex; align-items: stretch; gap: 28px;
+  }
+  .cat__no { font-family: var(--f-display); font-size: var(--big); line-height: .85; letter-spacing: -.02em; white-space: nowrap; }
+  /* 实测度量（Instrument Serif 112px、行高 .85）：大写字顶在盒顶下 2.32% 处、基线在盒底上 8.57% 处；
+     名称（Fandol 宋体 32px，行高 1）字顶在盒顶下约 3px；简介（14px，行高 1）基线在盒底上约 1px（换字体后复测，误差 < 1px）。 */
+  .cat__text {
+    display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+    margin-top: calc(var(--big) * .0232 - 3px);
+    padding-bottom: calc(var(--big) * .0857 - 1px);
+  }
+  .cat__name { font-size: 32px; line-height: 1; }
+  .cat__desc { font-size: 14px; line-height: 1; color: var(--muted); font-weight: 300; }
+
+  /* 与文章标题列表同为正文宋体（LM Roman + Fandol 宋体） */
+  .sibs { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; }
+  .sibs a { color: var(--muted); }
+  .sibs a:hover { color: var(--accent); }
+  .sibs__cur { color: var(--ink); }
+
+  @media (max-width: 1099px) and (min-width: 768px) {
+    .cat__main { grid-column: 1 / span 10; }
+    .cat__header { --big: calc(112 * 100vw / 1280); }
+  }
+  @media (max-width: 767px) {
+    .cat { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding: 24px 20px 40px; }
+    .cat__header, .cat__main { grid-column: 1; }
+    /* 窄屏：Urd. 在最上方右侧，标题在其下 */
+    .cat__header { flex-direction: column-reverse; align-items: stretch; gap: 20px; }
+    .cat__home { align-self: flex-end; margin-top: 0; }
+    /* 窄屏：大字单独一行，名称与简介在下方 */
+    .cat__header { --big: clamp(56px, 18vw, 112px); }
+    .cat__title { flex-direction: column; gap: 12px; }
+    .cat__text { gap: 8px; margin-top: 0; padding-bottom: 0; }
+    .cat__name { font-size: 26px; }
+  }
+</style>
