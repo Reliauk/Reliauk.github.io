@@ -23,7 +23,8 @@ const fail = (msg) => {
 
 // 二级分类（文章只能放在二级分类下）
 const tree = load(fs.readFileSync(CATS, 'utf8'));
-const subs = tree.flatMap((top) => (top.children ?? []).map((c) => ({ ...c, top })));
+const subs = (tree ?? []).flatMap((top) => (top.children ?? []).map((c) => ({ ...c, top })));
+if (!subs.length) fail('还没有任何二级分类：先在 src/data/categories.yaml 里定义分类（文件里有写法示例）');
 const listSubs = () => subs.map((c) => `  ${c.top.code}.${c.code}  ${c.top.name} / ${c.name}`).join('\n');
 
 // 现有文章编号（frontmatter 的 no 字段）
@@ -53,7 +54,7 @@ if (!catArg || !title) {
 const code = catArg.toUpperCase().split('.').pop();
 const cat = subs.find((c) => c.code === code);
 if (!cat) {
-  const top = tree.find((t) => t.code === code);
+  const top = (tree ?? []).find((t) => t.code === code);
   fail(top
     ? `${code} 是一级分类，文章必须放在二级分类下。可选：\n${listSubs()}`
     : `找不到二级分类 ${catArg}。可选：\n${listSubs()}`);
@@ -84,6 +85,8 @@ abstract: >-
   一两句话的摘要，显示在标题下方，也用作网页描述。不需要可以删掉 abstract 这两行。
 # order: 1        # 在分类页中的位置，数字小的在前；不填则排在有 order 的文章之后、按日期从新到旧
 # showDate: true  # 在作者下方显示日期
+# author: 某某     # 作者名，默认用 site.config.ts 的 author
+# numberSections: false  # 章节标题不编号（默认编号，可在 site.config.ts 改全站默认）
 ---
 
 ## 题意

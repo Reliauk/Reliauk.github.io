@@ -138,6 +138,12 @@
 .lst .sh_preproc { color: #00b800; }
 .lst .sh_function { color: #000; font-weight: 600; }
 
+/* TikZ 图（构建时编译的 SVG）：按 TeX 实际尺寸显示，居中；"图 n: 标题"在下方居中。过宽时横向滚动。 */
+.tikz { margin: calc(var(--F) * .95) 0; text-align: center; }
+.tikz__body { overflow-x: auto; overflow-y: hidden; }
+.tikz__body img { display: inline-block; max-width: none; height: auto; vertical-align: top; }
+.tikz__cap { margin-top: calc(var(--F) * .57); }
+
 /* 参考文献：[n] 悬挂缩进 */
 .ctex ol.bib { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--F) * .19); counter-reset: bib; }
 .ctex ol.bib > li { position: relative; padding-left: 2.2em; counter-increment: bib; margin-top: 0; }

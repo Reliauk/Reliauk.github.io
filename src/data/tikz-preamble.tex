@@ -1,0 +1,5 @@
+% TikZ 图的全站导言区：文章里 ```tikz 代码块会套进下面这个模板编译（见 src/plugins/rehype-tikz.mjs）。
+% 需要别的宏包或 TikZ 库就加在这里；改动后所有图会重新编译（缓存按"导言区 + 图的代码"计算）。
+% 文档类固定为 standalone，11pt，中文用 ctex（fontset=fandol），与文章正文一致。
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, backgrounds, fit}
+\usepackage{amsmath, amssymb}

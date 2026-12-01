@@ -6,10 +6,12 @@ export const site = {
   name: 'Urd',
   /** 完整站名：首页 <title> */
   title: "Urd's Blog",
-  /** 文章默认作者 */
+  /** 文章默认作者（显示在文章标题下方）；单篇可用 frontmatter `author` 覆盖 */
   author: 'Urd',
   /** 文章页是否默认在作者下方显示日期；单篇可用 frontmatter `showDate` 覆盖 */
   showDate: false,
+  /** 文章章节标题左侧是否显示编号（1 题意、2.1 贡献法）；单篇可用 frontmatter `numberSections` 覆盖 */
+  numberSections: true,
 
   /**
    * 部署地址：用户页仓库 Reliauk/Reliauk.github.io（2026-11-30 作者确定）。GitHub Actions 部署时会自动用 Pages 的实际地址覆盖这两项

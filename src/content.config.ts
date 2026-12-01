@@ -6,21 +6,25 @@ import { load as loadYaml } from 'js-yaml';
 // 分类标识：大写字母开头，可含数字与连字符（如 DS、SEGT、ABC-2）；页面显示原样，网址用小写 /<一级>/<二级>/
 const code = z.string().regex(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/, '分类标识只能用大写字母、数字和连字符，且以字母开头');
 
+// 可省略的文字字段：不写、或写了键但留空（YAML 读作 null）都当作空字符串
+const optText = z.string().nullish().transform((v) => v ?? '');
+
 const categories = defineCollection({
   loader: file('src/data/categories.yaml', {
     parser: (text) =>
       // index 记录书写顺序：file() loader 返回时会按 id 重新排序
-      (loadYaml(text) as any[]).map((c, index) => ({ id: c.code, index, ...c })),
+      ((loadYaml(text) as any[] | null) ?? []).map((c, index) => ({ id: c.code, index, ...c })), // 文件全是注释时读作 null
   }),
   schema: z.object({
     index: z.number(),
     code,
     name: z.string(),
-    en: z.string(),
-    desc: z.string().default(''),
+    en: optText, // 英文名，目前页面未显示
+    desc: optText,
     children: z
-      .array(z.object({ code, name: z.string(), en: z.string(), desc: z.string().default('') }))
-      .default([]),
+      .array(z.object({ code, name: z.string(), en: optText, desc: optText }))
+      .nullish()
+      .transform((v) => v ?? []), // children: 留空同样视为没有二级分类
   }),
 });
 
@@ -42,6 +46,8 @@ const posts = defineCollection({
     author: z.string().optional(),
     /** 是否在标题下显示日期（ctex \today 格式）；不填则用 site.config.ts 的 showDate */
     showDate: z.boolean().optional(),
+    /** 章节标题是否编号；不填则用 site.config.ts 的 numberSections */
+    numberSections: z.boolean().optional(),
     draft: z.boolean().default(false),
   }),
 });

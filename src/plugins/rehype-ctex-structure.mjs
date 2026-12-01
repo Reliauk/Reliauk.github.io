@@ -5,9 +5,11 @@ import { el, text, addClass, hasClass } from './util.mjs';
 
 const isEl = (n, tag) => n?.type === 'element' && (!tag || n.tagName === tag);
 
-export default function rehypeCtexStructure() {
+// numberSections：章节标题左侧是否显示编号（1 / 2.1）。全站默认来自 site.config.ts，单篇用 frontmatter `numberSections` 覆盖。
+export default function rehypeCtexStructure({ numberSections = true } = {}) {
   return (tree, file) => {
     const labels = (file.data.ctexLabels ??= {});
+    const numbered = file.data.astro?.frontmatter?.numberSections ?? numberSections;
 
     // ---- 脚注：文末 2in 横线 + 六号字，去掉返回链接与"Footnotes"标题 ----
     visit(tree, 'element', (node, index, parent) => {
@@ -50,7 +52,7 @@ export default function rehypeCtexStructure() {
     let sub = 0;
     visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'h2' && node.tagName !== 'h3') return;
-      const unnumbered = node.properties?.dataUnnumbered !== undefined;
+      const unnumbered = !numbered || node.properties?.dataUnnumbered !== undefined;
       delete node.properties.dataUnnumbered;
       if (unnumbered) {
         if (node.tagName === 'h2' && toString(node).trim() === '参考文献') {
