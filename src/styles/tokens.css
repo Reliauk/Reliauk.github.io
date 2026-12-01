@@ -11,8 +11,8 @@
 
   /* 展示大字（Urd. / 大号分类标识）：Instrument Serif，作者从候选字体中选定；句点用其真斜体 */
   --f-display: 'Instrument Serif', serif;
-  /* 外壳页（首页 / 分类页）的正文字体：与文章页相同，西文 LM Roman、中文 Fandol 宋体 */
-  --f-zh: 'LM Roman', 'Fandol Song', serif;
+  /* 外壳页（首页 / 分类页）的字体：西文 LM Roman，中文 LXGW WenKai（文章页仍用 Fandol） */
+  --f-zh: 'LM Roman', 'LXGW WenKai', serif;
 }
 
 /* 宽屏整站等比放大（作者确认）：按视口宽度分档，使有效排版宽度保持在 1280 左右。

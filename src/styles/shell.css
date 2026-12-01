@@ -16,7 +16,7 @@ body { font-family: var(--f-zh); font-synthesis: none; }
 .catnav__top {
   padding: 10px 0;
   border-top: 1px solid var(--rule);
-  font-weight: 700; /* Fandol 宋体粗体；元素须标 data-fandol-bold 以便裁剪时收进粗体子集 */
+  font-weight: 700; /* 文楷粗体；元素须标 data-fandol-bold 以便裁剪时收进粗体子集 */
 }
 .catnav__top.is-first { border-top-color: var(--ink); }
 .catnav > :last-child { border-bottom: 1px solid var(--rule); }

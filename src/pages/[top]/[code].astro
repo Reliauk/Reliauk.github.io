@@ -58,9 +58,9 @@ const top = cat.parent!;
   }
   /* 页头：标题在左上角，回首页的 Urd. 在右上角；正文与标题左对齐 */
   .cat__header { --big: 112px; grid-column: span 12; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-  /* Urd. 与名称同为 32px，基线对齐"线段树"的基线：名称基线在页头顶下 (big × 2.32% − 3px) + 30px 处
-     （28.88px = 名称字体 LM Roman + Fandol 宋体 32px、行高 1 的盒内基线位置，2026-11-30 换字体后实测），Urd.（Instrument Serif 32px，行高 1）盒内基线约在 26.85px。 */
-  .cat__home { flex-shrink: 0; font-size: 32px; line-height: 1; margin-top: calc(var(--big) * .0232 - 3px + 28.88px - 26.85px); }
+  /* Urd. 与名称同为 32px，基线对齐"线段树"的基线：名称基线在页头顶下 (big × 2.32% − 1.6px) + 28.88px 处
+     （28.88px = 名称 32px、行高 1 的盒内基线位置，由首选字体 LM Roman 决定），Urd.（Instrument Serif 32px，行高 1）盒内基线约在 26.85px。 */
+  .cat__home { flex-shrink: 0; font-size: 32px; line-height: 1; margin-top: calc(var(--big) * .0232 - 1.6px + 28.88px - 26.85px); }
   /* 切换条紧贴在列表顶线之上，作为列表的表头（2026-11-30）；页面因此只有"标题"与"带表头的列表"两块 */
   .cat__main { grid-column: 1 / span 8; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
@@ -72,16 +72,16 @@ const top = cat.parent!;
   }
   .cat__no { font-family: var(--f-display); font-size: var(--big); line-height: .85; letter-spacing: -.02em; white-space: nowrap; }
   /* 实测度量（Instrument Serif 112px、行高 .85）：大写字顶在盒顶下 2.32% 处、基线在盒底上 8.57% 处；
-     名称（Fandol 宋体 32px，行高 1）字顶在盒顶下约 3px；简介（14px，行高 1）基线在盒底上约 1px（换字体后复测，误差 < 1px）。 */
+     名称（霞鹜文楷 32px，行高 1）字顶在盒顶下约 1.6px；简介（14px，行高 1）基线在盒底上约 1px（2026-12-01 换文楷后复测）。 */
   .cat__text {
     display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
-    margin-top: calc(var(--big) * .0232 - 3px);
+    margin-top: calc(var(--big) * .0232 - 1.6px);
     padding-bottom: calc(var(--big) * .0857 - 1px);
   }
   .cat__name { font-size: 32px; line-height: 1; }
   .cat__desc { font-size: 14px; line-height: 1; color: var(--muted); font-weight: 300; }
 
-  /* 与文章标题列表同为正文宋体（LM Roman + Fandol 宋体） */
+  /* 与文章标题列表同为外壳字体（LM Roman + 霞鹜文楷） */
   .sibs { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 14px; }
   .sibs a { color: var(--muted); }
   .sibs a:hover { color: var(--accent); }

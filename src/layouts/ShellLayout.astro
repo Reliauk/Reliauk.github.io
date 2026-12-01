@@ -1,9 +1,9 @@
 ---
-// 站点外壳页面（首页 / 分类页）：中文用 Fandol 宋体、西文用 LM Roman，与文章页同一套正文字体（2026-11-30 作者确认）。
-// Fandol 与文章页一样在构建后按页裁剪（scripts/subset-fonts.mjs）。
+// 站点外壳页面（首页 / 分类页）：西文 LM Roman，中文 LXGW WenKai（霞鹜文楷，2026-12-01 作者选定；文章页仍用 Fandol）。
+// 中文字体在构建后按页裁剪（scripts/subset-fonts.mjs）。
 import '../styles/shell.css';
 import BaseLayout from './BaseLayout.astro';
-import { fandolCss } from '../lib/fandol';
+import { wenkaiCss } from '../lib/fandol';
 
 interface Props {
   title?: string;
@@ -11,7 +11,7 @@ interface Props {
 }
 ---
 <BaseLayout {...Astro.props}>
-  <style slot="head" is:inline data-fandol set:html={fandolCss}></style>
+  <style slot="head" is:inline data-fandol data-fonts="wenkai" set:html={wenkaiCss}></style>
   <slot name="head" slot="head" />
   <slot />
 </BaseLayout>

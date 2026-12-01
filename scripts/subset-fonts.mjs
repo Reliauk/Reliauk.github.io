@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 构建后按页裁剪 Fandol 字体（HANDOFF §5.3）。在 `astro build` 之后运行（npm run build 已串好）。
 //
-// 对 dist/ 中每个含 <style data-fandol> 的页面：
+// 对 dist/ 中每个含 <style data-fandol> 的页面（文章页用 Fandol；带 data-fonts="wenkai" 的外壳页用 LXGW WenKai）：
 //   1. 解析 HTML，按排版上下文收集字符：全部可见文字 → 宋体常规；粗体上下文 → 宋体粗；斜体上下文 → 楷体
 //   2. 用 subset-font 生成 woff2 子集，文件名带内容哈希，写入 dist/fonts/fandol/（相同子集自动复用）
 //   3. 把 <style data-fandol> 整块替换为指向子集的 @font-face，并 preload 宋体常规
@@ -20,11 +20,18 @@ const SRC = path.join(ROOT, 'fonts/fandol');
 const OUT_DIR = path.join(DIST, 'fonts/fandol');
 const WARN_KB = 600;
 
+const WK = path.join(ROOT, 'node_modules/@fontsource/lxgw-wenkai/files');
+// key：字体；set：用哪一类上下文收集到的字符（见 collect）
 const FONTS = {
-  song: { file: 'FandolSong-Regular.otf', family: 'Fandol Song', weight: 400, styles: ['normal'] },
-  songBold: { file: 'FandolSong-Bold.otf', family: 'Fandol Song', weight: 700, styles: ['normal'] },
-  kai: { file: 'FandolKai-Regular.otf', family: 'Fandol Kai', weight: 400, styles: ['normal', 'italic'] },
+  song: { file: path.join(SRC, 'FandolSong-Regular.otf'), family: 'Fandol Song', weight: 400, styles: ['normal'], set: 'song' },
+  songBold: { file: path.join(SRC, 'FandolSong-Bold.otf'), family: 'Fandol Song', weight: 700, styles: ['normal'], set: 'songBold' },
+  kai: { file: path.join(SRC, 'FandolKai-Regular.otf'), family: 'Fandol Kai', weight: 400, styles: ['normal', 'italic'], set: 'kai' },
+  // 外壳页：霞鹜文楷（fontsource 包内为完整字体，500 号文件实为 Regular）
+  wenkai: { file: path.join(WK, 'lxgw-wenkai-latin-500-normal.woff2'), family: 'LXGW WenKai', weight: 400, styles: ['normal'], set: 'song' },
+  wenkaiBold: { file: path.join(WK, 'lxgw-wenkai-latin-700-normal.woff2'), family: 'LXGW WenKai', weight: 700, styles: ['normal'], set: 'songBold' },
 };
+const PAGE_FONTS = { fandol: ['song', 'songBold', 'kai'], wenkai: ['wenkai', 'wenkaiBold'] };
+const outName = (font) => path.basename(font.file).replace(/\.(otf|woff2)$/, '').replace(/^lxgw-wenkai-latin-(\d+)-normal$/, 'LXGWWenKai-$1');
 
 // ---------- 工具 ----------
 const walkFiles = (dir) =>
@@ -78,10 +85,13 @@ if (!fs.existsSync(DIST)) {
   console.error('dist/ 不存在，请先运行 astro build');
   process.exit(1);
 }
-const sources = Object.fromEntries(
-  Object.entries(FONTS).map(([k, f]) => [k, fs.readFileSync(path.join(SRC, f.file))]),
-);
-const cover = Object.fromEntries(Object.entries(sources).map(([k, b]) => [k, coverage(b)]));
+// subset-font 直接接受 OTF / woff2；harfbuzz 统计覆盖范围需要 sfnt，woff2 先解包
+const sources = Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, fs.readFileSync(f.file)]));
+// 逐个解包（fontverter 的 woff2 解码器不能并发调用，并发时结果会错）
+const cover = {};
+for (const [k, b] of Object.entries(sources)) {
+  cover[k] = coverage(FONTS[k].file.endsWith('.woff2') ? Buffer.from(await fontverter.convert(b, 'sfnt')) : b);
+}
 // Latin Modern（woff2）的覆盖范围：Fandol 缺而 LM 有的字符不算缺字
 const lmCover = new Set();
 for (const f of ['lmroman10-regular.woff2', 'lmroman10-italic.woff2', 'lmroman10-bold.woff2']) {
@@ -104,21 +114,23 @@ for (const file of walkFiles(DIST).filter((f) => f.endsWith('.html'))) {
   pages++;
   const base = (m[1].match(/url\(([^)]*?)__fandol\//) ?? [, '/'])[1];
   const sets = collect(fromHtml(html));
+  const kind = /data-fonts="wenkai"/.test(m[0]) ? 'wenkai' : 'fandol';
 
   let css = '';
   let preload = '';
   let total = 0;
   const missing = new Set();
-  for (const [key, font] of Object.entries(FONTS)) {
-    const chars = [...sets[key]];
+  for (const key of PAGE_FONTS[kind]) {
+    const font = FONTS[key];
+    const chars = [...sets[font.set]];
     for (const ch of chars) {
       const cp = ch.codePointAt(0);
-      if (!cover[key].has(cp) && !lmCover.has(cp) && !IGNORABLE(cp)) missing.add(`${ch} U+${cp.toString(16).toUpperCase().padStart(4, '0')} (${font.file})`);
+      if (!cover[key].has(cp) && !lmCover.has(cp) && !IGNORABLE(cp)) missing.add(`${ch} U+${cp.toString(16).toUpperCase().padStart(4, '0')} (${path.basename(font.file)})`);
     }
     if (chars.length === 0) continue;
     const buf = await subsetFont(sources[key], chars.join(''), { targetFormat: 'woff2' });
     const hash = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
-    const name = `${font.file.replace(/\.otf$/, '')}.${hash}.woff2`;
+    const name = `${outName(font)}.${hash}.woff2`;
     if (!written.has(hash)) {
       fs.writeFileSync(path.join(OUT_DIR, name), buf);
       written.set(hash, name);
@@ -128,15 +140,16 @@ for (const file of walkFiles(DIST).filter((f) => f.endsWith('.html'))) {
     for (const style of font.styles) {
       css += `@font-face{font-family:'${font.family}';src:url(${href}) format('woff2');font-weight:${font.weight};font-style:${style};font-display:swap}`;
     }
-    if (key === 'song') preload = `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`;
+    if (key === 'song' || key === 'wenkai') preload = `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`;
   }
 
-  html = html.replace(STYLE_RE, `${preload}<style data-fandol>${css}</style>`);
+  html = html.replace(STYLE_RE, () => `${preload}<style data-fandol data-fonts="${kind}">${css}</style>`);
   fs.writeFileSync(file, html);
   const rel = path.relative(DIST, file);
   const kb = (total / 1024).toFixed(0);
-  console.log(`[subset-fonts] ${rel}: ${sets.song.size} 字 → ${kb} KB` +
-    ` (宋 ${sets.song.size} / 粗宋 ${sets.songBold.size} / 楷 ${sets.kai.size})`);
+  console.log(`[subset-fonts] ${rel}: ${sets.song.size} 字 → ${kb} KB` + (kind === 'wenkai'
+    ? ` (文楷 ${sets.song.size} / 文楷粗 ${sets.songBold.size})`
+    : ` (宋 ${sets.song.size} / 粗宋 ${sets.songBold.size} / 楷 ${sets.kai.size})`));
   if (total / 1024 > WARN_KB) console.warn(`[subset-fonts] 警告：${rel} 的 Fandol 子集超过 ${WARN_KB} KB`);
   if (missing.size) {
     failed = true;
@@ -146,9 +159,10 @@ for (const file of walkFiles(DIST).filter((f) => f.endsWith('.html'))) {
 
 // ---------- 发布前检查 ----------
 const all = walkFiles(DIST);
-const otf = all.filter((f) => /\.otf$/i.test(f) || /fandol/i.test(path.basename(f)) && !/\.[0-9a-f]{10}\.woff2$/.test(f));
+const otf = all.filter((f) => /\.otf$/i.test(f) || /lxgw-wenkai-latin/i.test(path.basename(f)) ||
+  /fandol/i.test(path.basename(f)) && !/\.[0-9a-f]{10}\.woff2$/.test(f));
 const leftover = all.filter((f) => f.endsWith('.html') && fs.readFileSync(f, 'utf8').includes('__fandol/'));
-if (otf.length) { failed = true; console.error(`[subset-fonts] dist/ 中出现原始字体：\n  ${otf.join('\n  ')}`); }
+if (otf.length) { failed = true; console.error(`[subset-fonts] dist/ 中出现未裁剪的原始字体：\n  ${otf.join('\n  ')}`); }
 if (leftover.length) { failed = true; console.error(`[subset-fonts] 仍引用开发期字体地址 /__fandol/：\n  ${leftover.join('\n  ')}`); }
 
 console.log(`[subset-fonts] 处理 ${pages} 页，写出 ${written.size} 个子集文件`);
