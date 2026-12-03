@@ -20,7 +20,7 @@ const data = await getSiteData();
 const cat = data.byCode.get(Astro.props.code)!;
 const top = cat.parent!;
 ---
-<ShellLayout title={`${cat.code} ${cat.name}`} description={cat.desc}>
+<ShellLayout title={cat.name} description={cat.desc}>
   <div class="cat grid12">
     <header class="cat__header">
       <h1 class="cat__title">
