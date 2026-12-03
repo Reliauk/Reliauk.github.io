@@ -1,11 +1,7 @@
-// 开发期：以 /__fandol/<file> 向 dev server 提供未裁剪的中文字体——
-//   *.otf          → fonts/fandol/（Fandol，文章页）
-//   wenkai-<w>.woff2 → @fontsource/lxgw-wenkai 的完整字体（外壳页）
+// 开发期：以 /__fandol/<file>.otf 向 dev server 提供未裁剪的 Fandol 字体（fonts/fandol/）。
 // 构建产物中这些地址由 scripts/subset-fonts.mjs 替换为按页裁剪的 woff2 子集（HANDOFF §5.3）。
 import fs from 'node:fs';
 import path from 'node:path';
-
-const WENKAI = { 400: 500, 700: 700 }; // 我们的字重 → fontsource 文件名中的字重
 
 export default function fandolDev() {
   return {
@@ -15,17 +11,17 @@ export default function fandolDev() {
         server.middlewares.use((req, res, next) => {
           const m = req.url && req.url.match(/\/__fandol\/([\w.-]+)$/);
           if (!m) return next();
-          let file, type;
-          const wk = m[1].match(/^wenkai-(400|700)\.woff2$/);
-          if (wk) {
-            file = path.resolve(`node_modules/@fontsource/lxgw-wenkai/files/lxgw-wenkai-latin-${WENKAI[wk[1]]}-normal.woff2`);
-            type = 'font/woff2';
-          } else if (m[1].endsWith('.otf')) {
-            file = path.resolve('fonts/fandol', m[1]);
-            type = 'font/otf';
-          }
+          const file = m[1].endsWith('.otf') && path.resolve('fonts/fandol', m[1]);
           if (!file || !fs.existsSync(file)) return next();
-          res.setHeader('Content-Type', type);
+          // 原始 OTF 每个 5–8 MB：不加缓存头时浏览器每次换页都重新下载、解析，字体先回退再替换，看起来"加载很慢"。
+          // 这些文件不会变，按长期缓存发；文件若被替换，ETag（大小 + 修改时间）随之变化。
+          const st = fs.statSync(file);
+          const etag = `"${st.size.toString(36)}-${st.mtimeMs.toString(36)}"`;
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          res.setHeader('ETag', etag);
+          if (req.headers['if-none-match'] === etag) { res.statusCode = 304; return res.end(); }
+          res.setHeader('Content-Type', 'font/otf');
+          res.setHeader('Content-Length', st.size);
           fs.createReadStream(file).pipe(res);
         });
       },

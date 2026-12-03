@@ -1,0 +1,88 @@
+---
+// \tableofcontents 版式（ctexart 11pt）：标题"目录"同 \section*；
+// section 条目 = \l@section（粗体、无引导点、段前 1em）；subsection 条目 = \l@subsection（引导点；在 section 之下时缩进 1.5em）。
+// 右栏在 LaTeX 里是页码，这里放调用方给的文字（目录页的文章数）；为空时不画引导点与右栏（同 tocloft 关掉页码）。
+export interface TocEntry {
+  num?: string;
+  title: string;
+  href?: string;
+  right?: string;
+  children?: TocEntry[];
+}
+interface Props {
+  entries: TocEntry[];
+  /** 顶层条目的样式 */
+  level?: 'section' | 'subsection';
+  heading?: string;
+}
+const { entries, level = 'section', heading = '目录' } = Astro.props;
+---
+<nav class="toc" aria-label={heading}>
+  <h2>{heading}</h2>
+  {entries.length === 0 ? <p class="noindent toc__empty">暂无文章</p> : (
+    <ol class={`toc__list toc__list--${level}`}>
+      {entries.map((e) => {
+        const Tag = e.href ? 'a' : 'span';
+        const bold = level === 'section' ? '' : undefined;
+        return (
+          <li class={`toc__${level}`}>
+            <Tag class="toc__row" href={e.href} data-fandol-bold={bold}>
+              {e.num && <span class="toc__num">{e.num}</span>}
+              <span class="toc__text">{e.title}</span>
+              {e.right && <span class="toc__dots" aria-hidden="true"></span>}
+              {e.right && <span class="toc__pg">{e.right}</span>}
+            </Tag>
+            {e.children && e.children.length > 0 && (
+              <ol class="toc__list toc__list--subsection">
+                {e.children.map((c) => (
+                  <li class="toc__subsection">
+                    <a class="toc__row" href={c.href}>
+                      {c.num && <span class="toc__num">{c.num}</span>}
+                      <span class="toc__text">{c.title}</span>
+                      {c.right && <span class="toc__dots" aria-hidden="true"></span>}
+                      {c.right && <span class="toc__pg">{c.right}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  )}
+</nav>
+
+<style>
+  /* 目录标题即 \section*：沿用 .ctex h2，只去掉段前距 */
+  /* 对照 ctexart 编译稿（\maketitle 之后直接 \tableofcontents）：作者行字顶 → "目录"字顶 4.52F */
+  /* 前面还有别的内容（如首页的图 1）时，按普通 \section* 的段前距 */
+  .toc:first-child h2 { margin-top: 0; }
+  .toc:first-child { margin-top: calc(var(--F) * .18); }
+  .toc ol.toc__list { list-style: none; margin: 0; padding: 0; }
+  .toc li { margin: 0; }
+  .toc__row { display: flex; align-items: baseline; text-align: left; text-decoration: none; }
+  a.toc__row:hover .toc__text { color: var(--accent); }
+  .toc__num { flex-shrink: 0; }
+  .toc__text { min-width: 0; }
+  .toc__pg { flex-shrink: 0; min-width: 1.55em; text-align: right; }  /* \@pnumwidth */
+
+  /* \l@section：粗体，段前 1em，编号盒 1.5em，无引导点 */
+  .toc__section { font-weight: 700; }
+  .toc__section + .toc__section { margin-top: 1em; }
+  .toc__section > .toc__row .toc__num { width: 1.5em; }
+  .toc__section > .toc__row .toc__dots { flex: 1; background: none; }
+
+  /* \l@subsection：常规字重，编号盒 2.3em，引导点 */
+  .toc__subsection { font-weight: 400; }
+  .toc__section .toc__subsection > .toc__row { padding-left: 1.5em; }
+  .toc__subsection > .toc__row .toc__num { width: 2.3em; }
+  /* 平铺列表（分类页）只有一位编号，编号盒按 section 的 1.5em */
+  .toc > ol > .toc__subsection > .toc__row .toc__num { width: 1.5em; }
+  /* 引导点：\@dotsep = 4.5mu，点距约 .78em；从右端排起，各行的点上下对齐 */
+  .toc__dots {
+    flex: 1; min-width: 1.5em; align-self: stretch; margin: 0 .2em 0 .4em;
+    background: radial-gradient(circle, currentColor .055em, transparent .07em) right 0 bottom .32em / .78em .3em repeat-x;
+  }
+  .toc__empty { color: var(--muted); }
+</style>

@@ -1,0 +1,73 @@
+---
+// 全站唯一的页面版式："一切皆文章"（2026-12-03 作者定）——每一页都是一篇 ctexart 文档（HANDOFF §3）。
+//   \maketitle：标题；原作者行改为路径（首页 / … / 上一级，每级可点），首页没有上级，这一行放头像；可选日期
+//   正文：Markdown 内容；目录页可在正文之后接"目录"
+import '@fontsource/jetbrains-mono/latin-300.css';
+import '@fontsource/jetbrains-mono/latin-600.css';
+import '@fontsource/jetbrains-mono/latin-300-italic.css'; // 注释用斜体
+import 'katex/dist/katex.min.css';
+import '../styles/math-fonts.css'; // 须在 katex.min.css 之后：用 Latin Modern Math 覆盖 KaTeX 正体/斜体
+import '../styles/article.css';
+import BaseLayout from './BaseLayout.astro';
+import { site } from '../site.config';
+import { url } from '../lib/url';
+import { glueText, cnQuotes } from '../lib/cjk';
+import { fandolCss } from '../lib/fandol';
+import { ancestors, ctexDate, docUrl, typoTitle, type Doc } from '../lib/docs';
+
+interface Props {
+  doc: Doc;
+}
+const { doc } = Astro.props;
+const d = doc.entry?.data;
+const showDate = d?.date && (d.showDate ?? site.showDate);
+const trail = ancestors(doc);
+---
+<BaseLayout title={doc.path ? doc.title : undefined} description={d?.abstract && cnQuotes(d.abstract.replace(/\$/g, ''))}>
+  <style slot="head" is:inline data-fandol set:html={fandolCss}></style>
+  <div class="paper">
+    <header class="art-head">
+      <h1>{glueText(typoTitle(doc.title))}</h1>
+      {trail.length ? (
+        <nav class="art-head__author art-head__path" aria-label="路径">
+          {trail.map((a, i) => <>{i > 0 && <span class="art-head__sep"> / </span>}<a href={docUrl(a)}>{glueText(typoTitle(a.title))}</a></>)}
+        </nav>
+      ) : (
+        /* 首页没有上级：作者行放头像——封面插画用 CSS 裁出头部（原图 1920×1080 中 x 680–1300、y 180–800），不改原图 */
+        <div class="art-head__author avatar">
+          <img
+            src={url('cover/cover-geo@1x.webp')}
+            srcset={`${url('cover/cover-geo@1x.webp')} 1920w, ${url('cover/cover-geo@2x.webp')} 3840w`}
+            sizes="320px"
+            width="1920" height="1080"
+            alt="头像：戴红色贝雷帽的白发少女"
+            decoding="async"
+          />
+        </div>
+      )}
+      {showDate && <div class="art-head__date"><time datetime={d!.date!.toISOString().slice(0, 10)}>{ctexDate(d!.date!)}</time></div>}
+    </header>
+
+    <article class="ctex">
+      <slot />
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .art-head__path a { color: inherit; }
+  .art-head__path a:hover { color: var(--accent); }
+  .avatar {
+    --s: calc(var(--F) * 5.5);
+    position: relative; overflow: hidden;
+    width: var(--s); height: var(--s); margin-inline: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 .5px var(--rule);
+  }
+  .avatar img {
+    position: absolute; max-width: none; height: auto;
+    width: calc(var(--s) * 1920 / 620);
+    left: calc(var(--s) * -680 / 620); top: calc(var(--s) * -180 / 620);
+    user-select: none;
+  }
+</style>

@@ -39,6 +39,10 @@
 .art-head { width: var(--tw); max-width: 100%; margin-top: 96px; text-align: center; line-height: 1; }
 .art-head h1 { margin: 0; font-size: calc(var(--F) * 1.571); line-height: 1; font-weight: 400; }   /* \LARGE 17.28pt */
 .art-head__author { margin-top: calc(var(--F) * 1.98); font-size: calc(var(--F) * 1.091); } /* \large 12pt */
+/* 标题、路径折行时按 \LARGE（22/17.28pt）、\large（14.5/12pt）的行距排；负的上下边距抵掉半行距，
+   单行时位置与 line-height: 1 完全相同（上面的间距按单行校准） */
+.art-head h1 { line-height: 1.27; margin-block: -.135em; }
+.art-head__path { line-height: 1.2; margin-top: calc(var(--F) * 1.98 - .1em); margin-bottom: -.1em; }
 /* 日期（可选）：作者下 \vskip 1em 后一行 \large；基线间距 作者→日期 2.7F、日期→正文 3.2F */
 .art-head__date { margin-top: var(--date-gap, calc(var(--F) * 1.6)); font-size: calc(var(--F) * 1.091); }
 .art-head:has(.art-head__date) + .ctex { margin-top: var(--date-body-gap, calc(var(--F) * 1.83)); }

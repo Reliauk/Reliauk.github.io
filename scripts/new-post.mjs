@@ -1,91 +1,80 @@
 #!/usr/bin/env node
-// 新建文章：npm run new
+// 新建文档：npm run new
 //
-//   npm run new                              逐项询问分类与标题
-//   npm run new -- STACK "所有子区间最小值之和"   编号自动取"现有最大数字编号 + 1"
-//   npm run new -- STACK "某场比赛 A 题" CF1234A  自定义编号（字母、数字、连字符）
+//   npm run new                                   逐项询问路径与标题
+//   npm run new -- cp/at/agc080 "AGC 080 题解"     新建文章 src/content/cp/at/agc080.md，网址 /cp/at/agc080/
+//   npm run new -- cp/cf/ Codeforces              以 / 结尾：新建目录页 src/content/cp/cf/index.md，网址 /cp/cf/
 //
-// 生成 src/content/posts/<编号>.md，带好 frontmatter 和题解常用的章节骨架。
+// 路径即网址：只能用小写字母、数字和连字符。上级目录不存在时会一并创建。
 // 新文章默认 draft: true：本地 npm run dev 能看到，构建发布时不会出现；写完删掉这一行即可发布。
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
-import { load } from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const POSTS = path.join(ROOT, 'src/content/posts');
-const CATS = path.join(ROOT, 'src/data/categories.yaml');
+const CONTENT = path.join(ROOT, 'src/content');
+const RESERVED = ['cover', 'tikz', 'fonts', '_astro', '__fandol'];
 
 const fail = (msg) => {
   console.error(`✗ ${msg}`);
   process.exit(1);
 };
 
-// 二级分类（文章只能放在二级分类下）
-const tree = load(fs.readFileSync(CATS, 'utf8'));
-const subs = (tree ?? []).flatMap((top) => (top.children ?? []).map((c) => ({ ...c, top })));
-if (!subs.length) fail('还没有任何二级分类：先在 src/data/categories.yaml 里定义分类（文件里有写法示例）');
-const listSubs = () => subs.map((c) => `  ${c.top.code}.${c.code}  ${c.top.name} / ${c.name}`).join('\n');
+// 现有目录（供交互时参考）
+const dirs = (d, rel = '') =>
+  fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory())
+    .flatMap((e) => [`${rel}${e.name}/`, ...dirs(path.join(d, e.name), `${rel}${e.name}/`)]);
 
-// 现有文章编号（frontmatter 的 no 字段）
-const existing = fs
-  .readdirSync(POSTS)
-  .filter((f) => f.endsWith('.md'))
-  .map((f) => fs.readFileSync(path.join(POSTS, f), 'utf8').match(/^no:\s*["']?([^"'\n]+?)["']?\s*$/m)?.[1])
-  .filter(Boolean);
-const taken = new Set(existing.map((n) => n.toLowerCase()));
-const nextNo = Math.max(0, ...existing.filter((n) => /^\d+$/.test(n)).map(Number)) + 1;
+let [pathArg, title] = process.argv.slice(2);
 
-let [catArg, title, noArg] = process.argv.slice(2);
-
-if (!catArg || !title) {
-  if (!process.stdin.isTTY) fail('用法：npm run new -- <二级分类> <标题> [编号]');
+if (!pathArg || !title) {
+  if (!process.stdin.isTTY) fail('用法：npm run new -- <路径> <标题>（路径以 / 结尾表示新建目录页）');
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  if (!catArg) {
-    console.log(`可选的二级分类：\n${listSubs()}`);
-    catArg = (await rl.question('分类标识（如 STACK）：')).trim();
+  if (!pathArg) {
+    const existing = dirs(CONTENT);
+    if (existing.length) console.log(`现有目录：\n${existing.map((d) => `  ${d}`).join('\n')}`);
+    pathArg = (await rl.question('路径（如 cp/at/agc080；以 / 结尾表示新建目录页）：')).trim();
   }
   if (!title) title = (await rl.question('标题：')).trim();
-  if (!noArg) noArg = (await rl.question(`编号（回车使用 ${String(nextNo).padStart(3, '0')}）：`)).trim();
   rl.close();
 }
 
-// 分类：不区分大小写，也接受 DS.STACK 的写法
-const code = catArg.toUpperCase().split('.').pop();
-const cat = subs.find((c) => c.code === code);
-if (!cat) {
-  const top = (tree ?? []).find((t) => t.code === code);
-  fail(top
-    ? `${code} 是一级分类，文章必须放在二级分类下。可选：\n${listSubs()}`
-    : `找不到二级分类 ${catArg}。可选：\n${listSubs()}`);
+const isDir = pathArg.endsWith('/');
+const p = pathArg.replace(/^\/+|\/+$/g, '').replace(/\.md$/, '');
+if (!p) fail('路径不能为空');
+for (const s of p.split('/')) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(s)) fail(`路径中的"${s}"不合法：只能用小写字母、数字和连字符，且不能以连字符开头`);
 }
+if (RESERVED.includes(p.split('/')[0])) fail(`顶层名称 ${p.split('/')[0]} 与站点目录冲突，请换一个`);
 if (!title) fail('标题不能为空');
 
-// 编号：默认自动递增；自定义编号只能含字母、数字、连字符
-let no = noArg || String(nextNo);
-if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(no)) fail(`编号 ${no} 不合法：只能含字母、数字、连字符，且不能以连字符开头`);
-if (/^\d+$/.test(no)) no = String(Number(no));
-if (taken.has(no.toLowerCase())) fail(`编号 ${no} 已被占用`);
-
-const display = /^\d+$/.test(no) ? no.padStart(3, '0') : no;
-const file = path.join(POSTS, `${display.toLowerCase()}.md`);
+const file = path.join(CONTENT, isDir ? `${p}/index.md` : `${p}.md`);
 if (fs.existsSync(file)) fail(`文件已存在：${path.relative(ROOT, file)}`);
+if (!isDir && fs.existsSync(path.join(CONTENT, p))) fail(`已有同名目录 src/content/${p}/：文章请换个名字`);
+if (isDir && fs.existsSync(path.join(CONTENT, `${p}.md`))) fail(`已有同名文章 src/content/${p}.md`);
 
 const today = new Date();
 const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n, i) => (i ? String(n).padStart(2, '0') : n)).join('-');
 const yamlStr = (s) => (/^[\w一-鿿]/.test(s) && !/[:#"'\[\]{}]|\s$/.test(s) ? s : JSON.stringify(s));
 
-const content = `---
-no: ${/^\d+$/.test(no) ? no : yamlStr(no)}
+const content = isDir
+  ? `---
 title: ${yamlStr(title)}
-category: ${cat.code}
+# abstract: 一两句话的简介，以"摘要"的形式显示在标题下方
+toc: true  # 在正文之后自动列出本目录的内容；想自己写链接就删掉这一行
+# order: 1  # 在上级目录中的位置，数字小的在前
+---
+
+<!-- 这里可以写一段介绍（可不写）。链接到本站其他页面直接写路径，如 [AGC 079](/cp/at/agc079/)。 -->
+`
+  : `---
+title: ${yamlStr(title)}
 date: ${date}
 draft: true  # 写完删掉这一行即可发布（草稿只在 npm run dev 中可见）
 abstract: >-
   一两句话的摘要，显示在标题下方，也用作网页描述。不需要可以删掉 abstract 这两行。
-# order: 1        # 在分类页中的位置，数字小的在前；不填则排在有 order 的文章之后、按日期从新到旧
-# showDate: true  # 在作者下方显示日期
-# author: 某某     # 作者名，默认用 site.config.ts 的 author
+# order: 1        # 在所在目录中的位置，数字小的在前；不填则排在有 order 的之后、按日期从新到旧
+# showDate: true  # 在路径下方显示日期
 # numberSections: false  # 章节标题不编号（默认编号，可在 site.config.ts 改全站默认）
 ---
 
@@ -102,8 +91,12 @@ abstract: >-
 ## 复杂度
 `;
 
+const created = [];
+for (let d = path.dirname(file); !fs.existsSync(d); d = path.dirname(d)) created.unshift(path.relative(CONTENT, d));
+const extra = isDir ? created.slice(0, -1) : created; // 目录页自身所在的目录不算"额外新建"
+fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, content);
 console.log(`✓ 已创建 ${path.relative(ROOT, file)}
-  分类：${cat.top.code}.${cat.code}（${cat.top.name} / ${cat.name}）
-  网址：/posts/${display.toLowerCase()}/
-  当前是草稿：npm run dev 中可见，写完删掉 frontmatter 里的 draft 一行即可发布。`);
+  网址：/${p}/` + (isDir ? '' : `
+  当前是草稿：npm run dev 中可见，写完删掉 frontmatter 里的 draft 一行即可发布。`) + (extra.length ? `
+  新建了目录 ${extra.map((c) => c + '/').join('、')}：标题暂用目录名，可用 npm run new -- ${extra[0]}/ <标题> 给它加上 index.md。` : ''));

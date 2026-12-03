@@ -3,3 +3,10 @@ dist/
 .astro/
 .DS_Store
 .claude/settings.local.json
+
+# 构思与协作文件只留在本地，不推送（2026-12-03 作者定）
+CLAUDE.md
+HANDOFF.md
+design/
+scripts/reference/
+.claude/

@@ -1,6 +1,6 @@
 /* 全站 design tokens（HANDOFF §2） */
 :root {
-  --paper: #FAFAF7;
+  --paper: #FFFFFF;
   --ink: #1A1916;
   --ink-2: #4A463F;
   --muted: #6B6B6B;
@@ -8,11 +8,6 @@
   --hl: #F0EFEA;
   --accent: #A8564F;
   --accent-soft: #C57F78;
-
-  /* 展示大字（Urd. / 大号分类标识）：Instrument Serif，作者从候选字体中选定；句点用其真斜体 */
-  --f-display: 'Instrument Serif', serif;
-  /* 外壳页（首页 / 分类页）的字体：西文 LM Roman，中文 LXGW WenKai（文章页仍用 Fandol） */
-  --f-zh: 'LM Roman', 'LXGW WenKai', serif;
 }
 
 /* 宽屏整站等比放大（作者确认）：按视口宽度分档，使有效排版宽度保持在 1280 左右。
@@ -43,27 +38,12 @@ body {
 a { color: var(--ink); text-decoration: none; }
 a:hover { color: var(--accent); }
 
-/* 点缀句点（Urd. / DS.SEGT） */
-.dot { color: var(--accent-soft); }
-.dot-i { color: var(--accent-soft); font-style: italic; }
-
-/* 内页左上角站名 */
-.brand {
-  font-family: var(--f-display);
-  font-size: 20px;
-}
-
-
 /* 页面切换过渡（2026-11-30 作者要求）：浏览器原生的跨文档 View Transitions，零 JS；
-   不支持的浏览器照常直接跳转。旧页淡出、新页淡入并上移 6px；
-   首页大字 Urd. 与分类页右上角的 Urd. 共用 view-transition-name，切换时衔接缩放。
-   系统开启"减少动态效果"时关闭。 */
+   不支持的浏览器照常直接跳转。旧页淡出、新页淡入并上移 6px；系统开启"减少动态效果"时关闭。 */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
 ::view-transition-old(root) { animation: vt-out 160ms ease-in both; }
 ::view-transition-new(root) { animation: vt-in 320ms cubic-bezier(.2, .7, .2, 1) 60ms both; }
-::view-transition-group(brand) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
-.vt-brand { view-transition-name: brand; }

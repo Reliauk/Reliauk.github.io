@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // npm run tikz:prune：删掉 public/tikz/ 中已经没有任何文章用到的 SVG（改过的图会留下旧版本）。
-// 按 src/content/posts/**/*.md 里现有的 ```tikz 代码块重新计算缓存名，不在其中的文件即为无用。
+// 按 src/content/**/*.md 里现有的 ```tikz 代码块重新计算缓存名，不在其中的文件即为无用。
 // 草稿里的图也算"在用"，不会被删。
 import fs from 'node:fs';
 import path from 'node:path';
 import { tikzHash } from '../src/plugins/rehype-tikz.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const POSTS = path.join(ROOT, 'src/content/posts');
+const POSTS = path.join(ROOT, 'src/content');
 const CACHE = path.join(ROOT, 'public/tikz');
 if (!fs.existsSync(CACHE)) { console.log('public/tikz/ 不存在，无需清理'); process.exit(0); }
 

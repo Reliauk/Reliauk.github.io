@@ -1,15 +1,15 @@
-// 全站配置。HANDOFF §7 中待作者确认的事项全部集中在这里（以及 src/data/categories.yaml）。
+// 全站配置。HANDOFF §7 中待作者确认的事项全部集中在这里。站点结构由 src/content/ 的目录决定（见 src/lib/docs.ts）。
 // 标记 TODO(§7) 的都是占位值。
 
 export const site = {
-  /** 站名：首页大标题 `Urd.`、各页左上角 `Urd.`、面包屑首项、<title> 后缀 */
+  /** 站名：<title> 后缀（"AtCoder · Urd"） */
   name: 'Urd',
-  /** 完整站名：首页 <title> */
+  /** 完整站名：首页的标题与 <title>，也是各页路径的第一项 */
   title: "Urd's Blog",
-  /** 文章默认作者（显示在文章标题下方）；单篇可用 frontmatter `author` 覆盖 */
-  author: 'Urd',
-  /** 文章页是否默认在作者下方显示日期；单篇可用 frontmatter `showDate` 覆盖 */
+  /** 是否默认在路径下方显示日期（只对写了 date 的文档有效）；单篇可用 frontmatter `showDate` 覆盖 */
   showDate: false,
+  /** 目录页是否默认在正文之后自动生成"目录"；单页可用 index.md 的 frontmatter `toc` 覆盖。没有 index.md 的目录总是生成 */
+  toc: false,
   /** 文章章节标题左侧是否显示编号（1 题意、2.1 贡献法）；单篇可用 frontmatter `numberSections` 覆盖 */
   numberSections: true,
 
