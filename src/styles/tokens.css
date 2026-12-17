@@ -3,26 +3,18 @@
   --paper: #FFFFFF;
   --ink: #1A1916;
   --ink-2: #4A463F;
-  --muted: #6B6B6B;
+  --muted: #69635D;
   --rule: #DAD9D3;
   --hl: #F0EFEA;
   --accent: #A8564F;
   --accent-soft: #C57F78;
+
+  /* 1280px 桌面稿正文 18px，版心、插画和间距随字号连续放大，至 2560px 为两倍。 */
+  --F: clamp(18px, 100vw * 18 / 1280, 36px);
 }
 
-/* 宽屏整站等比放大（作者确认）：按视口宽度分档，使有效排版宽度保持在 1280 左右。
-   注意：zoom 下 100vw / 100vh 不会随之缩小，凡用到视口单位的地方都要除以 var(--zoom)。 */
-:root { --zoom: 1; }
-/* 只在支持 zoom 的浏览器分档（旧版 Firefox 不支持 zoom，若仍除以 --zoom 会让整页高度减半） */
-@supports (zoom: 2) {
-  @media (min-width: 1600px) { :root { --zoom: 1.25; } }
-  @media (min-width: 1920px) { :root { --zoom: 1.5; } }
-  @media (min-width: 2240px) { :root { --zoom: 1.75; } }
-  @media (min-width: 2560px) { :root { --zoom: 2; } }
-  @media (min-width: 2880px) { :root { --zoom: 2.25; } }
-  @media (min-width: 3200px) { :root { --zoom: 2.5; } }
-  @media (min-width: 3840px) { :root { --zoom: 3; } }
-  html { zoom: var(--zoom); }
+@media (max-width: 819px) {
+  :root { --F: 17px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }

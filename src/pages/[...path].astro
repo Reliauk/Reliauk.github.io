@@ -5,8 +5,8 @@
 //          没有 index.md 的目录总是显示"目录"（否则是空页）。首页同理。
 import { render } from 'astro:content';
 import DocLayout from '../layouts/DocLayout.astro';
-import Toc, { type TocEntry } from '../components/Toc.astro';
-import { getDocs, docUrl, typoTitle, type Doc } from '../lib/docs';
+import Toc from '../components/Toc.astro';
+import { getDocs, isPending } from '../lib/docs';
 import { site } from '../site.config';
 
 export async function getStaticPaths() {
@@ -16,25 +16,12 @@ export async function getStaticPaths() {
 
 const { byPath } = await getDocs();
 const doc = byPath.get(Astro.props.path)!;
-const Content = doc.entry ? (await render(doc.entry)).Content : null;
+const pending = isPending(doc);
+const Content = doc.entry && !pending ? (await render(doc.entry)).Content : null;
 const showToc = doc.isDir && (doc.entry ? doc.entry.data.toc ?? site.toc : true);
-
-// 目录：有子目录时，直接子项都按 \l@section 排（粗体），子目录再列出它的子项（\l@subsection）；
-// 只有文章时排成一列。右栏（LaTeX 的页码位置）：目录显示文章数，文章不显示（也不画引导点）。
-const right = (c: Doc) => (c.isDir ? String(c.count) : '');
-const hasDirs = doc.children.some((c) => c.isDir);
-const entries: TocEntry[] = doc.children.map((c, i) => ({
-  num: String(i + 1),
-  title: typoTitle(c.title),
-  href: docUrl(c),
-  right: right(c),
-  children: hasDirs && c.isDir
-    ? c.children.map((g, j) => ({ num: `${i + 1}.${j + 1}`, title: typoTitle(g.title), href: docUrl(g), right: right(g) }))
-    : undefined,
-}));
 ---
 <DocLayout doc={doc}>
+  {pending && <p class="noindent pending"><span class="writing">撰写中</span></p>}
   {Content && <Content />}
-
-  {showToc && <Toc entries={entries} level={hasDirs ? 'section' : 'subsection'} />}
+  {showToc && <Toc doc={doc} />}
 </DocLayout>

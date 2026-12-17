@@ -1,6 +1,6 @@
 ---
 // 全站唯一的页面版式："一切皆文章"（2026-12-03 作者定）——每一页都是一篇 ctexart 文档（HANDOFF §3）。
-//   \maketitle：标题；原作者行改为路径（首页 / … / 上一级，每级可点），首页没有上级，这一行放头像；可选日期
+//   \maketitle：标题；原作者行改为路径（首页 / … / 上一级，每级可点），首页放扉页插画；可选日期
 //   正文：Markdown 内容；目录页可在正文之后接"目录"
 import '@fontsource/jetbrains-mono/latin-300.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
@@ -13,7 +13,7 @@ import { site } from '../site.config';
 import { url } from '../lib/url';
 import { glueText, cnQuotes } from '../lib/cjk';
 import { fandolCss } from '../lib/fandol';
-import { ancestors, ctexDate, docUrl, typoTitle, type Doc } from '../lib/docs';
+import { ancestors, ctexDate, docUrl, isPending, typoTitle, type Doc } from '../lib/docs';
 
 interface Props {
   doc: Doc;
@@ -22,25 +22,26 @@ const { doc } = Astro.props;
 const d = doc.entry?.data;
 const showDate = d?.date && (d.showDate ?? site.showDate);
 const trail = ancestors(doc);
+const isHome = !doc.path;
+const compact = !isHome && (doc.isDir || isPending(doc));
 ---
 <BaseLayout title={doc.path ? doc.title : undefined} description={d?.abstract && cnQuotes(d.abstract.replace(/\$/g, ''))}>
   <style slot="head" is:inline data-fandol set:html={fandolCss}></style>
-  <div class="paper">
+  <main class:list={['paper', { 'paper--home': isHome, 'paper--short': compact }]}>
     <header class="art-head">
       <h1>{glueText(typoTitle(doc.title))}</h1>
-      {trail.length ? (
-        <nav class="art-head__author art-head__path" aria-label="路径">
+      {!isHome ? (
+        <nav class="art-head__path" aria-label="路径">
           {trail.map((a, i) => <>{i > 0 && <span class="art-head__sep"> / </span>}<a href={docUrl(a)}>{glueText(typoTitle(a.title))}</a></>)}
         </nav>
       ) : (
-        /* 首页没有上级：作者行放头像——封面插画用 CSS 裁出头部（原图 1920×1080 中 x 680–1300、y 180–800），不改原图 */
-        <div class="art-head__author avatar">
+        <div class="frontispiece">
           <img
             src={url('cover/cover-geo@1x.webp')}
             srcset={`${url('cover/cover-geo@1x.webp')} 1920w, ${url('cover/cover-geo@2x.webp')} 3840w`}
-            sizes="320px"
+            sizes="(max-width: 1280px) 320px, (max-width: 2560px) 25vw, 640px"
             width="1920" height="1080"
-            alt="头像：戴红色贝雷帽的白发少女"
+            alt="戴红色贝雷帽、系同色领结的白发少女"
             decoding="async"
           />
         </div>
@@ -51,23 +52,30 @@ const trail = ancestors(doc);
     <article class="ctex">
       <slot />
     </article>
-  </div>
+  </main>
 </BaseLayout>
 
 <style>
   .art-head__path a { color: inherit; }
-  .art-head__path a:hover { color: var(--accent); }
-  .avatar {
-    --s: calc(var(--F) * 5.5);
-    position: relative; overflow: hidden;
-    width: var(--s); height: var(--s); margin-inline: auto;
-    border-radius: 50%;
-    box-shadow: 0 0 0 .5px var(--rule);
+  .art-head__path a:is(:hover, :focus-visible) { color: var(--accent); }
+
+  /* 原图下方的 80% 包含帽尖和领结，白底直接接到纸面。 */
+  .frontispiece {
+    position: relative;
+    overflow: hidden;
+    height: 8em;
+    aspect-ratio: .78;
+    margin: 1.55em auto 0;
   }
-  .avatar img {
-    position: absolute; max-width: none; height: auto;
-    width: calc(var(--s) * 1920 / 620);
-    left: calc(var(--s) * -680 / 620); top: calc(var(--s) * -180 / 620);
-    user-select: none;
+  .frontispiece img {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 125%;
+    object-fit: cover;
+    object-position: 52.4% bottom;
+  }
+  @media (max-width: 520px) {
+    .frontispiece { font-size: .94em; }
   }
 </style>

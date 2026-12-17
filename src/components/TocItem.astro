@@ -1,0 +1,74 @@
+---
+import { docUrl, isPending, typoTitle, type Doc } from '../lib/docs';
+import { glueText } from '../lib/cjk';
+
+interface Props {
+  doc: Doc;
+  num?: string;
+  level: 'section' | 'subsection' | 'article';
+}
+const { doc, num, level } = Astro.props;
+const pending = isPending(doc);
+const Tag = pending ? 'span' : 'a';
+
+// 沿用两级栏目编号。一级下有子栏目时展开，不重复标总数。
+// 小栏目直接列出一两篇文章，文章页的路径仍保留所有中间目录。
+function articles(d: Doc): Doc[] {
+  return d.isDir ? d.children.flatMap(articles) : [d];
+}
+const group = level === 'section' && doc.children.some((c) => c.isDir);
+const collapsed = doc.isDir && !group && doc.count > 2;
+const children = group ? doc.children : doc.isDir && !collapsed ? articles(doc) : [];
+---
+<li class={`toc__${level}`}>
+  <Tag class="toc__row" href={pending ? undefined : docUrl(doc)} data-fandol-bold={level === 'section' ? '' : undefined}>
+    {num && <span class="toc__num">{num}</span>}
+    <span class="toc__text">{glueText(typoTitle(doc.title))}</span>
+    {(pending || collapsed) && <span class="toc__dots" aria-hidden="true"></span>}
+    {collapsed && <span class="toc__count">{doc.count} 篇</span>}
+    {pending && <span class="writing">撰写中</span>}
+  </Tag>
+  {children.length > 0 && (
+    <ol class="toc__children">
+      {children.map((child, i) => (
+        <Astro.self
+          doc={child}
+          level={group ? 'subsection' : 'article'}
+          num={group ? `${num}.${i + 1}` : undefined}
+        />
+      ))}
+    </ol>
+  )}
+</li>
+
+<style>
+  /* 折行时编号留在首行，篇数或状态与标题的末行对齐。 */
+  .toc__row { display: flex; align-items: last baseline; text-align: left; }
+  .toc__text { min-width: 0; overflow-wrap: anywhere; }
+  .toc__num { align-self: flex-start; min-width: 1.5em; padding-right: .35em; flex-shrink: 0; }
+  .toc__section > .toc__row { font-weight: 700; }
+  .toc__section + .toc__section { margin-top: 1em; }
+  .toc__subsection > .toc__row .toc__num { min-width: 2.3em; }
+  .toc__article .toc__row { line-height: 1.65; }
+
+  ol.toc__children { list-style: none; margin: .25em 0 0; padding-left: 1.5em; }
+  .toc__section > .toc__children:has(> .toc__article:only-child) { margin-top: .65em; }
+  .toc__subsection > .toc__children { padding-left: 2.3em; margin-top: .14em; }
+  .toc__subsection + .toc__subsection, .toc__article + .toc__article { margin-top: .14em; }
+
+  /* 引导点从右端起排，让同一列的点纵向对齐。 */
+  .toc__dots {
+    flex: 1;
+    min-width: 1em;
+    align-self: stretch;
+    margin: 0 .25em 0 .65em;
+    background: radial-gradient(circle, #A39C94 .055em, transparent .07em) right 0 bottom .32em / .78em .3em repeat-x;
+  }
+  .toc__dots:has(+ .writing) { margin-right: .65em; background-position-y: bottom .42em; }
+  .toc__count { color: var(--muted); font-size: .89em; min-width: 2.38em; text-align: right; white-space: nowrap; }
+  .toc__count, .writing { flex-shrink: 0; font-weight: 400; }
+
+  @media (max-width: 370px) {
+    .toc__subsection .toc__article .toc__dots { min-width: 0; margin-inline: .3em; }
+  }
+</style>

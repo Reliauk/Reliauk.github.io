@@ -107,6 +107,9 @@ function byOrder(a: Doc, b: Doc) {
 
 export const docUrl = (d: Doc) => url(d.path ? `${d.path}/` : '');
 
+/** 仅正文完整等于 [TBD] 的文章是公开占位；写入正文后，目录自动恢复链接。 */
+export const isPending = (d: Doc) => !d.isDir && d.entry?.body?.trim() === '[TBD]';
+
 /** 从首页到上一级的路径（不含自身） */
 export function ancestors(d: Doc): Doc[] {
   const out: Doc[] = [];
