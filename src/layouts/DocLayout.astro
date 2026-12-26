@@ -1,6 +1,6 @@
 ---
 // 全站唯一的页面版式："一切皆文章"（2026-12-03 作者定）——每一页都是一篇 ctexart 文档（HANDOFF §3）。
-//   \maketitle：标题；原作者行改为路径（首页 / … / 上一级，每级可点），首页放扉页插画；可选日期
+//   \maketitle：标题；原作者行改为路径（首页 / … / 上一级，有页面的层级可点），首页放扉页插画；可选日期
 //   正文：Markdown 内容；目录页可在正文之后接"目录"
 import '@fontsource/jetbrains-mono/latin-300.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
@@ -21,7 +21,7 @@ interface Props {
 const { doc } = Astro.props;
 const d = doc.entry?.data;
 const showDate = d?.date && (d.showDate ?? site.showDate);
-const trail = ancestors(doc);
+const trail = ancestors(doc).map((a) => ({ href: docUrl(a), title: glueText(typoTitle(a.title)) }));
 const isHome = !doc.path;
 const compact = !isHome && (doc.isDir || isPending(doc));
 ---
@@ -32,7 +32,12 @@ const compact = !isHome && (doc.isDir || isPending(doc));
       <h1>{glueText(typoTitle(doc.title))}</h1>
       {!isHome ? (
         <nav class="art-head__path" aria-label="路径">
-          {trail.map((a, i) => <>{i > 0 && <span class="art-head__sep"> / </span>}<a href={docUrl(a)}>{glueText(typoTitle(a.title))}</a></>)}
+          {trail.map(({ href, title }, i) => (
+            <>
+              {i > 0 && <span class="art-head__sep"> / </span>}
+              {href ? <a href={href}>{title}</a> : <span>{title}</span>}
+            </>
+          ))}
         </nav>
       ) : (
         <div class="frontispiece">

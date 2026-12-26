@@ -8,7 +8,7 @@ export const site = {
   title: "Urd's Blog",
   /** 是否默认在路径下方显示日期（只对写了 date 的文档有效）；单篇可用 frontmatter `showDate` 覆盖 */
   showDate: false,
-  /** 目录页是否默认在正文之后自动生成"目录"；单页可用 index.md 的 frontmatter `toc` 覆盖。没有 index.md 的目录总是生成 */
+  /** 目录页是否默认在正文之后自动生成"目录"；单页可用 index.md 的 frontmatter `toc` 覆盖。首页缺少 index.md 时总是显示目录 */
   toc: false,
   /** 文章章节标题左侧是否显示编号（1 题意、2.1 贡献法）；单篇可用 frontmatter `numberSections` 覆盖 */
   numberSections: true,

@@ -9,7 +9,8 @@ interface Props {
 }
 const { doc, num, level } = Astro.props;
 const pending = isPending(doc);
-const Tag = pending ? 'span' : 'a';
+const href = pending ? undefined : docUrl(doc);
+const Tag = href ? 'a' : 'span';
 
 // 沿用两级栏目编号。一级下有子栏目时展开，不重复标总数。
 // 小栏目直接列出一两篇文章，文章页的路径仍保留所有中间目录。
@@ -17,11 +18,12 @@ function articles(d: Doc): Doc[] {
   return d.isDir ? d.children.flatMap(articles) : [d];
 }
 const group = level === 'section' && doc.children.some((c) => c.isDir);
-const collapsed = doc.isDir && !group && doc.count > 2;
-const children = group ? doc.children : doc.isDir && !collapsed ? articles(doc) : [];
+// 没有目录页可跳转时，逐级展开子项，避免文章被折叠到不可点的目录下。
+const collapsed = doc.isDir && !!href && !group && doc.count > 2;
+const children = !doc.isDir || collapsed ? [] : group || !href ? doc.children : articles(doc);
 ---
 <li class={`toc__${level}`}>
-  <Tag class="toc__row" href={pending ? undefined : docUrl(doc)} data-fandol-bold={level === 'section' ? '' : undefined}>
+  <Tag class="toc__row" href={href} data-fandol-bold={level === 'section' ? '' : undefined}>
     {num && <span class="toc__num">{num}</span>}
     <span class="toc__text">{glueText(typoTitle(doc.title))}</span>
     {(pending || collapsed) && <span class="toc__dots" aria-hidden="true"></span>}

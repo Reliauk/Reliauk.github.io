@@ -1,10 +1,10 @@
-// 站点结构：src/content/ 下的每个 .md 是一篇文档，目录也是文档（"一切皆文章"，2026-12-03 作者定）。
+// 站点结构：src/content/ 下的每个 .md 是一篇文档。
 //   - 文章：cp/at/agc079.md → 路径 cp/at/agc079，网址 /cp/at/agc079/
-//   - 目录：cp/at/ → 路径 cp/at；内容来自 cp/at/index.md（可省略），页面正文之后自动接本目录的"目录"
-//   - 首页：路径 ''，内容来自 src/content/index.md（可省略）
-// 页面上不再有显式的分类体系：标题下方原作者行显示从首页到上一级的路径，每一级都可点。
+//   - 子目录：有 index.md 才生成页面，否则只在路径和目录中保留层级。
+//   - 首页：路径 ''，没有 src/content/index.md 时自动列出目录。
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { site } from '../site.config';
+import { docPathError } from './doc-path';
 import { url } from './url';
 
 export type Entry = CollectionEntry<'docs'>;
@@ -24,26 +24,28 @@ export interface Doc {
 
 export interface Docs {
   root: Doc;
-  all: Doc[];
+  pages: Doc[];
   byPath: Map<string, Doc>;
 }
 
-// 网址的每一段：小写字母、数字、连字符（文件名与目录名即网址）
-const SEG = /^[a-z0-9][a-z0-9-]*$/;
-// 不能与站点自身的顶层目录重名
-const RESERVED = ['cover', 'tikz', 'fonts', '_astro', '__fandol'];
+// 首页始终存在。其余节点只有在当前构建中有对应的 Markdown 时才有页面和链接。
+const hasPage = (d: Doc) => d.path === '' || d.entry !== undefined;
 
 const segName = (p: string) => p.split('/').pop()!;
 const parentOf = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+const fileDirConflict = (p: string) =>
+  new Error(`src/content/${p}.md 与目录 src/content/${p}/ 同名：请把文章改名，或写成 ${p}/index.md`);
 
 let cache: Promise<Docs> | undefined;
 
 async function load(): Promise<Docs> {
   const entries = await getCollection('docs', (e) => import.meta.env.DEV || !e.data.draft);
   const byPath = new Map<string, Doc>();
+  const spellings = new Map<string, string>();
 
   const dir = (p: string): Doc => {
     let d = byPath.get(p);
+    if (d && !d.isDir) throw fileDirConflict(p);
     if (!d) {
       d = { path: p, title: p ? segName(p) : site.title, isDir: true, children: [], count: 0 };
       byPath.set(p, d);
@@ -58,13 +60,11 @@ async function load(): Promise<Docs> {
   const root = dir('');
 
   for (const e of entries) {
-    const rel = e.filePath!.replace(/\\/g, '/').replace(/^.*?src\/content\//, '').replace(/\.md$/, '');
+    const rel = e.id;
     const isIndex = rel === 'index' || rel.endsWith('/index');
     const p = isIndex ? parentOf(rel) : rel;
-    for (const s of p ? p.split('/') : []) {
-      if (!SEG.test(s)) throw new Error(`src/content/${rel}.md：路径中的"${s}"不合法（网址只能用小写字母、数字和连字符，且不能以连字符开头）`);
-    }
-    if (p && RESERVED.includes(p.split('/')[0])) throw new Error(`src/content/${rel}.md：顶层名称 ${p.split('/')[0]} 与站点目录 /${p.split('/')[0]}/ 冲突，请换一个`);
+    const error = p && docPathError(p, spellings);
+    if (error) throw new Error(`src/content/${rel}.md：${error}`);
 
     if (isIndex) {
       const d = dir(p);
@@ -72,7 +72,7 @@ async function load(): Promise<Docs> {
       d.entry = e;
       if (e.data.title) d.title = e.data.title;
     } else {
-      if (byPath.has(p)) throw new Error(`src/content/${rel}.md 与目录 src/content/${rel}/ 同名：请把文章改名，或写成 ${rel}/index.md`);
+      if (byPath.has(p)) throw fileDirConflict(p);
       if (!e.data.title) throw new Error(`src/content/${rel}.md 缺少 title`);
       const parent = dir(parentOf(p));
       const d: Doc = { path: p, title: e.data.title, isDir: false, entry: e, parent, children: [], count: 1 };
@@ -88,7 +88,7 @@ async function load(): Promise<Docs> {
   };
   finish(root);
 
-  return { root, all: [...byPath.values()], byPath };
+  return { root, pages: [...byPath.values()].filter(hasPage), byPath };
 }
 
 export const getDocs = () => (cache ??= load());
@@ -105,7 +105,7 @@ function byOrder(a: Doc, b: Doc) {
   return a.title.localeCompare(b.title, 'zh-CN');
 }
 
-export const docUrl = (d: Doc) => url(d.path ? `${d.path}/` : '');
+export const docUrl = (d: Doc) => hasPage(d) ? url(d.path ? `${d.path}/` : '') : undefined;
 
 /** 仅正文完整等于 [TBD] 的文章是公开占位；写入正文后，目录自动恢复链接。 */
 export const isPending = (d: Doc) => !d.isDir && d.entry?.body?.trim() === '[TBD]';

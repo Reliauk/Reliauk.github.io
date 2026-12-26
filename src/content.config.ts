@@ -6,9 +6,14 @@ import { z } from 'astro/zod';
 //   src/content/index.md             首页（可省略）
 //   src/content/cp/index.md          /cp/        （目录页：写 toc: true 则在正文之后接本目录的"目录"）
 //   src/content/cp/at/agc079.md      /cp/at/agc079/
-// 没有 index.md 的目录也会生成目录页，标题用目录名，并总是显示"目录"。详见 src/lib/docs.ts。
+// 没有 index.md 的子目录只保留层级，不生成页面或链接。首页始终生成。详见 src/lib/docs.ts。
 const docs = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: 'src/content' }),
+  loader: glob({
+    pattern: '**/*.md',
+    base: 'src/content',
+    // 默认生成的 ID 会转成小写。保留相对路径，让建树时能识别仅大小写不同的文件。
+    generateId: ({ entry }) => entry.replace(/\\/g, '/').replace(/\.md$/, ''),
+  }),
   schema: z.object({
     /** 标题；文章必填，目录页（index.md）不填则用目录名，首页不填则用站点完整名 */
     title: z.string().optional(),

@@ -1,4 +1,0 @@
----
-title: AtCoder
-toc: true
----

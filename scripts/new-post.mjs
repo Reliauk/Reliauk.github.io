@@ -5,15 +5,15 @@
 //   npm run new -- cp/at/agc080 "AGC 080 题解"     新建文章 src/content/cp/at/agc080.md，网址 /cp/at/agc080/
 //   npm run new -- cp/cf/ Codeforces              以 / 结尾：新建目录页 src/content/cp/cf/index.md，网址 /cp/cf/
 //
-// 路径即网址：只能用小写字母、数字和连字符。上级目录不存在时会一并创建。
+// 路径即网址：英文字母保留大小写，也可用数字和连字符。上级目录不存在时会一并创建。
 // 新文章默认 draft: true：本地 npm run dev 能看到，构建发布时不会出现；写完删掉这一行即可发布。
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
+import { docPathError } from '../src/lib/doc-path.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CONTENT = path.join(ROOT, 'src/content');
-const RESERVED = ['cover', 'tikz', 'fonts', '_astro', '__fandol'];
 
 const fail = (msg) => {
   console.error(`✗ ${msg}`);
@@ -42,10 +42,17 @@ if (!pathArg || !title) {
 const isDir = pathArg.endsWith('/');
 const p = pathArg.replace(/^\/+|\/+$/g, '').replace(/\.md$/, '');
 if (!p) fail('路径不能为空');
-for (const s of p.split('/')) {
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(s)) fail(`路径中的"${s}"不合法：只能用小写字母、数字和连字符，且不能以连字符开头`);
+const spellings = new Map();
+if (fs.existsSync(CONTENT)) {
+  for (const item of fs.readdirSync(CONTENT, { recursive: true, withFileTypes: true })) {
+    if (!item.isDirectory() && (!item.name.endsWith('.md') || item.name === 'index.md')) continue;
+    const name = item.isDirectory() ? item.name : item.name.slice(0, -3);
+    const rel = path.relative(CONTENT, path.join(item.parentPath, name)).split(path.sep).join('/');
+    spellings.set(rel.toLowerCase(), rel);
+  }
 }
-if (RESERVED.includes(p.split('/')[0])) fail(`顶层名称 ${p.split('/')[0]} 与站点目录冲突，请换一个`);
+const error = docPathError(p, spellings);
+if (error) fail(error);
 if (!title) fail('标题不能为空');
 
 const file = path.join(CONTENT, isDir ? `${p}/index.md` : `${p}.md`);
@@ -99,4 +106,4 @@ fs.writeFileSync(file, content);
 console.log(`✓ 已创建 ${path.relative(ROOT, file)}
   网址：/${p}/` + (isDir ? '' : `
   当前是草稿：npm run dev 中可见，写完删掉 frontmatter 里的 draft 一行即可发布。`) + (extra.length ? `
-  新建了目录 ${extra.map((c) => c + '/').join('、')}：标题暂用目录名，可用 npm run new -- ${extra[0]}/ <标题> 给它加上 index.md。` : ''));
+  新建了目录 ${extra.map((c) => c + '/').join('、')}。没有 index.md 的子目录只显示名称，不生成页面。可用 npm run new -- ${extra[0]}/ <标题> 创建目录页。` : ''));

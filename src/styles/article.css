@@ -4,12 +4,13 @@
 @font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'LM Roman'; src: url(../assets/fonts/latin-modern/lmroman10-bolditalic.woff2) format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'LM Roman 12'; src: url(../assets/fonts/latin-modern/lmroman12-bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'LM Mono'; src: url(../assets/fonts/latin-modern/lmmono10-regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'LM Mono'; src: url(../assets/fonts/latin-modern/lmmonolt10-bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
 
 :root {
-  /* 以作者提供的 ctexart[11pt] 编译稿（aphorism_sol.pdf）为参考：正文 11pt = --F，
-     其余尺寸都写成 --F 的倍数（LaTeX 11pt 标准字号 ÷ 11）。手机上只需改 --F。 */
+  /* 以作者提供的 ctexart[11pt] 编译稿（aphorism_sol.pdf）为参考。
+     正文字号 --F 对应实际的 10.95pt，手机上只需改 --F。 */
   --tw: calc(var(--F) * 41.37);   /* 版心 451.3bp（左右边距 1in）÷ 10.91bp */
   --f-body: 'LM Roman', 'Fandol Song', serif;
   --f-kai: 'LM Roman', 'Fandol Kai', serif;
@@ -92,10 +93,12 @@
 .abstract { width: calc(100% - 2 * 2.5em); margin: 0 auto; font-size: calc(var(--F) * .909); line-height: 1.56; }
 .abstract p.abstract__title { text-indent: 0; text-align: center; font-weight: 700; margin-bottom: calc(var(--F) * .3); }
 
-/* \section \Large 14.4pt / \subsection \large 12pt：编号 + 1em 空。
+/* XeLaTeX 为 \section（14.4pt）和 \subsection（12pt）选用 LM Roman 12 Bold，
+   \subsubsection（10.95pt）与正文粗体沿用 LM Roman 10 Bold。编号后空 1em。
    段前段后按 LaTeX 11pt（3.5ex/2.3ex、3.25ex/1.5ex）换算成基线间距 3.55F/2.6F、3.1F/2.25F 后实测校准 */
-.ctex h2 { margin: calc(var(--F) * 1.77) 0 calc(var(--F) * 1.065); font-size: calc(var(--F) * 1.309); line-height: 1.3; font-weight: 700; text-align: left; }
-.ctex h3 { margin: calc(var(--F) * 1.6) 0 calc(var(--F) * .72); font-size: calc(var(--F) * 1.091); line-height: 1.3; font-weight: 700; text-align: left; }
+.ctex h2, .ctex h3 { font-family: 'LM Roman 12', var(--f-body); }
+.ctex h2 { margin: calc(var(--F) * 1.77) 0 calc(var(--F) * 1.065); font-size: calc(var(--F) * 14.4 / 10.95); line-height: 1.3; font-weight: 700; text-align: left; }
+.ctex h3 { margin: calc(var(--F) * 1.6) 0 calc(var(--F) * .72); font-size: calc(var(--F) * 12 / 10.95); line-height: 1.3; font-weight: 700; text-align: left; }
 .ctex h4 { margin: calc(var(--F) * 1) 0 calc(var(--F) * .3); font-size: var(--F); line-height: 1.3; font-weight: 700; text-align: left; }
 .secnum { margin-right: 1em; }
 
