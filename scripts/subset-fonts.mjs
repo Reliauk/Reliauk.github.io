@@ -50,7 +50,8 @@ function collect(tree) {
       for (const ch of node.value) {
         const cp = ch.codePointAt(0);
         if (cp < 0x80) continue; // ASCII 由 Latin Modern 负责
-        if (ctx.math && cp < 0x2e80) continue; // 公式由 KaTeX 字体渲染，只有 \text{} 里的中文落到 Fandol
+        // KaTeX 自带数学符号，包括 \ne 等命令叠加的斜线 U+E020。公式中的中文仍需 Fandol。
+        if (ctx.math && (cp < 0x2e80 || cp === 0xe020)) continue;
         sets.song.add(ch);
         if (ctx.bold) sets.songBold.add(ch);
         if (ctx.kai) sets.kai.add(ch);
