@@ -63,8 +63,9 @@
 .ctex strong, .ctex b { font-weight: 700; }
 .ctex a {
   color: inherit;
-  text-decoration: underline color-mix(in srgb, var(--accent) 50%, transparent) .05em;
-  text-underline-offset: .18em;
+  text-decoration: underline var(--accent) .05em;
+  text-underline-offset: .335em;
+  text-decoration-skip-ink: none;
   overflow-wrap: anywhere;
 }
 .ctex .toc a, .ctex .fnref { text-decoration: none; }
