@@ -122,6 +122,8 @@ export default function rehypeCtexStructure({ numberSections = true } = {}) {
       if (node.tagName === 'a' && typeof node.properties?.href === 'string') {
         const t = toString(node).trim();
         if (t && (t === node.properties.href || `mailto:${t}` === node.properties.href)) addClass(node, 'url');
+        // 只统一站内文档路径。外链、带扩展名的资源、查询串和锚点保留原样。
+        node.properties.href = node.properties.href.replace(/^(?:\/[a-z0-9][a-z0-9-]*)+\/?(?=[?#]|$)/i, (p) => p.toLowerCase());
       }
     });
   };

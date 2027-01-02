@@ -41,7 +41,6 @@ let cache: Promise<Docs> | undefined;
 async function load(): Promise<Docs> {
   const entries = await getCollection('docs', (e) => import.meta.env.DEV || !e.data.draft);
   const byPath = new Map<string, Doc>();
-  const spellings = new Map<string, string>();
 
   const dir = (p: string): Doc => {
     let d = byPath.get(p);
@@ -63,7 +62,7 @@ async function load(): Promise<Docs> {
     const rel = e.id;
     const isIndex = rel === 'index' || rel.endsWith('/index');
     const p = isIndex ? parentOf(rel) : rel;
-    const error = p && docPathError(p, spellings);
+    const error = p && docPathError(p, isIndex);
     if (error) throw new Error(`src/content/${rel}.md：${error}`);
 
     if (isIndex) {

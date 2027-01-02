@@ -4,6 +4,9 @@ dist/
 .DS_Store
 .claude/settings.local.json
 
+# 私人文章和附件只留在本地，兼容旧目录名及大小写误写
+/src/content/[Pp][Rr][Ii][Vv][Aa][Tt][Ee]/
+
 # 构思与协作文件只留在本地，不推送（2026-12-03 作者定）
 CLAUDE.md
 HANDOFF.md

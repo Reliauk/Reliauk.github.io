@@ -26,7 +26,10 @@ const isHome = !doc.path;
 const compact = !isHome && (doc.isDir || isPending(doc));
 ---
 <BaseLayout title={doc.path ? doc.title : undefined} description={d?.abstract && cnQuotes(d.abstract.replace(/\$/g, ''))}>
-  <style slot="head" is:inline data-fandol set:html={fandolCss}></style>
+  <Fragment slot="head">
+    <slot name="head" />
+    <style is:inline data-fandol set:html={fandolCss}></style>
+  </Fragment>
   <main class:list={['paper', { 'paper--home': isHome, 'paper--short': compact }]}>
     <header class="art-head">
       <h1>{glueText(typoTitle(doc.title))}</h1>

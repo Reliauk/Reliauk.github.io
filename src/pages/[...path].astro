@@ -6,6 +6,7 @@ import { render } from 'astro:content';
 import DocLayout from '../layouts/DocLayout.astro';
 import Toc from '../components/Toc.astro';
 import { getDocs, isPending } from '../lib/docs';
+import { PRIVATE_DIR } from '../lib/doc-path';
 import { site } from '../site.config';
 
 export async function getStaticPaths() {
@@ -18,9 +19,13 @@ const doc = byPath.get(Astro.props.path)!;
 const pending = isPending(doc);
 const Content = doc.entry && !pending ? (await render(doc.entry)).Content : null;
 const showToc = doc.isDir && (doc.entry ? doc.entry.data.toc ?? site.toc : true);
+// 手写首页的本地链接另存于 private/index.md，避免把私稿标题和地址写入公开源码。
+const localIndex = import.meta.env.DEV && !doc.path && !showToc && byPath.get(PRIVATE_DIR)?.entry;
+const LocalLinks = localIndex && (await render(localIndex)).Content;
 ---
 <DocLayout doc={doc}>
   {pending && <p class="noindent pending"><span class="writing">撰写中</span></p>}
   {Content && <Content />}
+  {LocalLinks && <LocalLinks />}
   {showToc && <Toc doc={doc} />}
 </DocLayout>

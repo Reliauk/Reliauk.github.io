@@ -20,10 +20,13 @@ import { promisify } from 'node:util';
 import { visit } from 'unist-util-visit';
 import { toString } from 'hast-util-to-string';
 import { el, text, textWithMath, parseMeta } from './util.mjs';
+import { PRIVATE_DIR } from '../lib/doc-path.ts';
 
 const run = promisify(execFile);
 const ROOT = process.cwd();
 const CACHE = path.join(ROOT, 'public/tikz');
+const PRIVATE_CONTENT = path.join(ROOT, 'src/content', PRIVATE_DIR).toLowerCase() + path.sep;
+const PRIVATE_CACHE = path.join(ROOT, '.astro/tikz-private');
 const PREAMBLE = path.join(ROOT, 'src/data/tikz-preamble.tex');
 const VERSION = 'tikz-v2'; // 改动模板或 dvisvgm 参数时递增，使缓存全部失效
 const BP_PER_F = 10.95; // TeX 11pt = 10.95bp ↔ 正文字号 --F
@@ -75,6 +78,9 @@ export default function rehypeTikz({ base = '/' } = {}) {
     });
     if (!jobs.length) return;
 
+    // 私稿的图以内嵌 SVG 显示，缓存也只留在本地，避免 public/ 中的文件随站点发布。
+    const isPrivate = file.path && path.resolve(file.path).toLowerCase().startsWith(PRIVATE_CONTENT);
+    const cache = isPrivate ? PRIVATE_CACHE : CACHE;
     const preamble = fs.existsSync(PREAMBLE) ? fs.readFileSync(PREAMBLE, 'utf8') : '';
     let figNo = 0;
     for (const { index, parent, code } of jobs) {
@@ -83,11 +89,11 @@ export default function rehypeTikz({ base = '/' } = {}) {
       const body = toString(code).replace(/\n$/, '');
       const tex = template(preamble, body);
       const hash = tikzHash(body, preamble);
-      const out = path.join(CACHE, `${hash}.svg`);
+      const out = path.join(cache, `${hash}.svg`);
 
       if (!fs.existsSync(out)) {
         const where = `${path.relative(ROOT, file.path ?? '(未知文件)')} 的第 ${figNo + 1} 张 TikZ 图`;
-        if (process.env.CI) {
+        if (process.env.CI && !isPrivate) {
           throw new Error(`${where} 没有编译缓存（public/tikz/${hash}.svg）。CI 上不编译 TikZ：请在本地运行 npm run build，把生成的 SVG 一起提交。`);
         }
         let svg;
@@ -96,7 +102,7 @@ export default function rehypeTikz({ base = '/' } = {}) {
         } catch (e) {
           throw new Error(`${where}：${e.message}`);
         }
-        fs.mkdirSync(CACHE, { recursive: true });
+        fs.mkdirSync(cache, { recursive: true });
         fs.writeFileSync(out, svg);
       }
 
@@ -107,7 +113,7 @@ export default function rehypeTikz({ base = '/' } = {}) {
       const children = [
         el('div', { className: ['tikz__body'] }, [
           el('img', {
-            src: `${prefix}tikz/${hash}.svg`,
+            src: isPrivate ? `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` : `${prefix}tikz/${hash}.svg`,
             alt: caption ? `图 ${no}: ${caption.replace(/\$/g, "")}` : `图 ${no}`,
             width: Math.round(w * 4 / 3), height: Math.round(h * 4 / 3), // 原始像素尺寸（防止载入时跳动），实际显示尺寸见 style
             style: `width: calc(var(--F) * ${(w / BP_PER_F).toFixed(3)})`,

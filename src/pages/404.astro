@@ -1,0 +1,33 @@
+---
+import DocLayout from '../layouts/DocLayout.astro';
+import { docUrl, getDocs, type Doc } from '../lib/docs';
+import { url } from '../lib/url';
+
+const { root, pages } = await getDocs();
+const doc: Doc = {
+  path: '404', title: '404 Not Found', parent: root,
+  isDir: false, children: [], count: 0,
+};
+// 与 getStaticPaths 使用同一份页面列表。只输出可访问的网址，不输出文章内容或标题。
+const paths = pages.map(docUrl);
+---
+<DocLayout doc={doc}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+    <script define:vars={{ paths }}>
+      // 只匹配已有页面，保留部署前缀的原始大小写、查询串和锚点。
+      const current = new URL(location.href);
+      const key = current.pathname.toLowerCase().replace(/\/?$/, '/');
+      const target = paths.find((path) => path.toLowerCase() === key);
+      if (target && target !== current.pathname) {
+        current.pathname = target;
+        location.replace(current.href);
+      }
+    </script>
+  </Fragment>
+  <p class="noindent">请检查网址，或<a href={url()}>返回首页</a>。</p>
+</DocLayout>
+
+<style>
+  p { text-align: center; }
+</style>
